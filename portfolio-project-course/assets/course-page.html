@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course</title>
+<meta name="claude:search" content="A self-paced course that walks through building a set of portfolio projects, drawn as a transit map where each station is a lesson. You open a lesson, read its readings and spec, write the code yourself, then mark it in progress or done. Deep green map band above a white lesson reader with a lesson list. Also a syllabus, study plan, curriculum tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact study guide; the work is the code he writes, the page keeps him oriented.
+   IDEA: a transit authority network map: one line per project or part, every lesson a station.
+   PICTURE: the live network map in the first screen; stations fill as lessons are done; the next station rings.
+   COLOUR and TYPE: deep green ground, white and lime-white text, one colour per line, coral only for the gated line; Inter Tight 700 titles, Inter body.
+   LAYOUT: green map band, then a white two-column reader (lesson list left, lesson right); stacks below 900px. */
+:root{color-scheme:light dark;--g:#00463c;--g2:#003a32;--lime:#e6f5c8;--coral:#ff6f59;
+--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#10201c,#e8efe9);--soft:light-dark(#5a6b66,#9fb1aa);
+--rule:light-dark(#dfe6e3,#24332e);--tint:light-dark(#f2f7f0,#14231e);--link:light-dark(#00695a,#8fdcc8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;text-wrap:balance}
+a{color:var(--link)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.top{background:var(--g);color:#fff}
+.top .wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.head h1{font-size:clamp(32px,5vw,48px);margin:0;font-weight:700}
+.head p{margin:6px 0 0;color:var(--lime);max-width:60ch}
+.figs{display:flex;gap:28px;flex-wrap:wrap}
+.fig1 b{display:block;font:700 clamp(28px,4vw,40px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.fig1 span{font-size:13px;color:var(--lime)}
+.map{position:relative;height:clamp(300px,42vw,420px);margin-top:22px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .st{cursor:pointer}.map .st:focus{outline:none}.map .st:focus-visible circle{stroke:#fff;stroke-width:4}
+.map text{font:600 13px Inter,sans-serif;fill:#fff}
+.map .lbl{font:700 14px "Inter Tight",sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--lime);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--lime)}
+.legend .d{background:var(--lime)}.legend .h{background:linear-gradient(90deg,var(--lime) 50%,transparent 50%)}
+.main{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:300px minmax(0,1fr);gap:40px}
+.side{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;padding-right:4px}
+.side input{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.side input:focus-visible,button:focus-visible,.ls a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.pt{margin:18px 0 6px;font:700 15px "Inter Tight",sans-serif;display:flex;justify-content:space-between;gap:8px}
+.pt small{font:500 12px Inter,sans-serif;color:var(--soft);white-space:nowrap}
+.ls{list-style:none;margin:0;padding:0}
+.ls a{display:flex;gap:10px;align-items:center;padding:8px 8px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px;line-height:1.35;min-height:44px}
+.ls a:hover{background:var(--tint)}.ls a[aria-current]{background:var(--tint);font-weight:600}
+.ls .dot{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--c)}
+.ls .done .dot{background:var(--c)}.ls .doing .dot{background:linear-gradient(90deg,var(--c) 50%,transparent 50%)}
+.ls .todo-w{color:var(--soft)}
+.ls .hrs{margin-left:auto;font-size:12px;color:var(--soft);white-space:nowrap}
+.reader h2.lt{font-size:clamp(28px,3.6vw,40px);margin:4px 0 6px}
+.meta{color:var(--soft);font-size:14px;margin:0 0 14px}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.status button,.nav button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.status button[aria-pressed=true]{background:light-dark(#00463c,#e6f5c8);border-color:light-dark(#00463c,#e6f5c8);color:light-dark(#fff,#00463c)}
+.saved{font-size:13px;color:var(--soft);margin:0 0 20px}
+.body{max-width:72ch}
+.body h2{font-size:22px;margin:30px 0 8px}.body h3{font-size:18px;margin:22px 0 6px}
+.body table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+.body th,.body td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+.body code{font:14px "JetBrains Mono",ui-monospace,monospace;background:var(--tint);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.body pre{position:relative;background:var(--tint);border:1px solid var(--rule);border-radius:8px;padding:14px;overflow-x:auto}
+.body pre code{background:none;padding:0;overflow-wrap:normal}
+.copy{position:absolute;top:6px;right:6px;font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.hints{border:1.5px dashed var(--rule);border-radius:10px;padding:10px 16px;margin:24px 0}
+.hints summary{cursor:pointer;font-weight:600;min-height:32px}
+.wait{background:var(--tint);border-radius:10px;padding:18px;color:var(--soft)}
+.nav{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+.mob{display:none}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}.side .lists{display:none}.side.open .lists{display:block}.mob{display:inline-flex;margin-top:10px}}
+@media(prefers-reduced-motion:no-preference){.map .next circle.ring{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{r:15}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div class="head">
+    <div><h1 id="ttl">Course</h1><p id="sub"></p></div>
+    <div class="figs">
+      <div class="fig1"><b id="fDone">0 / 0</b><span>lessons done</span></div>
+      <div class="fig1"><b id="fHrs">0 h</b><span>left, at your pace</span></div>
+    </div>
+  </div>
+  <div class="map" id="map" role="img" aria-label="Course map: five lines of lessons"><svg id="svg"></svg></div>
+  <div class="legend"><span><i></i>not started</span><span><i class="h"></i>in progress</span><span><i class="d"></i>done</span><span>Tap a station to open its lesson</span></div>
+</div></header>
+
+<main class="band"><div class="main">
+  <nav class="side" id="side" aria-label="Lessons">
+    <input id="q" type="search" placeholder="Find a lesson" aria-label="Find a lesson">
+    <button class="mob status-btn" id="tog" type="button" style="font:600 14px Inter;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink)">All lessons</button>
+    <div class="lists" id="lists"></div>
+  </nav>
+  <article class="reader" id="reader" aria-live="polite">
+    <p class="wait">Loading the course…</p>
+  </article>
+</div></main>
+
+<script>
+{
+let COLORS={},LIST_COLORS={},LINES=[],PARTS={};
+const STATES=["todo","doing","done"];
+let lessons=[],progress={},db=null,current=null,saving=Promise.resolve();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hrs=h=>{const n=String(h).match(/[\d.]+/g);return n?Math.max(...n.map(Number)):0};
+
+function loadLocal(){try{return JSON.parse(localStorage.getItem("course-progress-"+location.pathname)||"{}")}catch(e){return{}}}
+function saveLocal(){try{localStorage.setItem("course-progress-"+location.pathname,JSON.stringify(progress))}catch(e){}}
+
+function stat(l){return progress[l.key]?.status||"todo"}
+function nextLesson(){return lessons.find(l=>stat(l)!=="done")||lessons[0]}
+
+function drawMap(){
+  const s=$("svg"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const narrow=W<560,left=narrow?14:118,right=24,rowH=H/LINES.length,nx=nextLesson();
+  let out="";
+  LINES.forEach(([line,name,...parts],r)=>{
+    const ls=lessons.filter(l=>parts.includes(l.part)),y=rowH*r+rowH*(narrow?.62:.5),c=COLORS[line];
+    const step=(W-left-right)/Math.max(ls.length-1,1);
+    out+=`<line x1="${left}" y1="${y}" x2="${left+step*(ls.length-1)}" y2="${y}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+    out+=narrow?`<text class="lbl" x="${left}" y="${y-16}" fill="${c}" style="fill:${c}">${esc(name)}</text>`:`<text class="lbl" x="${left-18}" y="${y+5}" text-anchor="end" style="fill:${c}">${esc(name)}</text>`;
+    ls.forEach((l,i)=>{
+      const x=left+step*i,st=stat(l),rad=narrow?7:9,isNext=l===nx;
+      const fill=st==="done"?c:st==="doing"?`url(#h-${line})`:"#00463c";
+      out+=`<g class="st${isNext?" next":""}" tabindex="0" role="link" aria-label="Lesson ${esc(l.id)} ${esc(l.title)}, ${st}" data-k="${esc(l.key)}">`
+        +(isNext?`<circle class="ring" cx="${x}" cy="${y}" r="${rad+5}" fill="none" stroke="#fff" stroke-width="2"/>`:"")
+        +`<circle cx="${x}" cy="${y}" r="${rad}" fill="${fill}" stroke="${c}" stroke-width="3"/>`
+        +(!narrow||i%2===0?`<text x="${x}" y="${y+(narrow?24:30)}" text-anchor="middle" style="font-size:${narrow?11:12}px">${esc(l.id)}</text>`:"")
+        +`<title>${esc(l.id+" "+l.title)}</title></g>`;
+    });
+  });
+  const defs=LINES.map(([line])=>`<linearGradient id="h-${line}"><stop offset="50%" stop-color="${COLORS[line]}"/><stop offset="50%" stop-color="#00463c"/></linearGradient>`).join("");
+  s.innerHTML=`<defs>${defs}</defs>`+out;
+}
+
+function drawList(){
+  const q=$("q").value.trim().toLowerCase();
+  $("lists").innerHTML=LINES.map(([line,name,...parts])=>parts.map(p=>{
+    const ls=lessons.filter(l=>l.part===p&&(!q||(l.id+" "+l.title).toLowerCase().includes(q)));
+    if(!ls.length)return"";
+    const all=lessons.filter(l=>l.part===p),done=all.filter(l=>stat(l)==="done").length;
+    return `<div class="pt"><span>Part ${esc(p)} · ${esc(PARTS[p]||name)}</span><small>${done}/${all.length}</small></div><ul class="ls" style="--c:${LIST_COLORS[line]}">`
+      +ls.map(l=>`<li class="${stat(l)}"><a href="#${esc(l.key)}"${current===l?' aria-current="page"':""}><span class="dot"></span><span class="${l.ready?"":"todo-w"}">${esc(l.id)} ${esc(l.title)}</span><span class="hrs">${esc(l.hours)} h</span></a></li>`).join("")+"</ul>";
+  }).join("")).join("");
+}
+
+function drawFigures(){
+  const done=lessons.filter(l=>stat(l)==="done");
+  $("fDone").textContent=`${done.length} / ${lessons.length}`;
+  const left=lessons.filter(l=>stat(l)!=="done"&&!l.optional).reduce((a,l)=>a+hrs(l.hours),0);
+  $("fHrs").textContent=`${Math.round(left)} h`;
+}
+
+function drawReader(){
+  const l=current;if(!l)return;
+  const i=lessons.indexOf(l),prev=lessons[i-1],next=lessons[i+1],st=stat(l);
+  $("reader").innerHTML=`<p class="meta">Part ${esc(l.part)} · ${esc(l.partName)} · Lesson ${esc(l.id)}</p><h2 class="lt">${esc(l.title)}</h2>`
+    +`<p class="meta">${esc(l.meta||("Time: "+l.hours+" h"))}</p>`
+    +`<div class="status" role="group" aria-label="Lesson status">${STATES.map(s=>`<button type="button" data-s="${s}" aria-pressed="${s===st}">${s==="todo"?"Not started":s==="doing"?"In progress":"Done"}</button>`).join("")}</div>`
+    +`<p class="saved" id="saved">${db?"Progress is saved to your Claude account.":"Progress is saved in this browser only."}</p>`
+    +`<div class="body">${l.ready?l.html:'<p class="wait">This lesson is still being written. The readings are in the course outline; check back soon.</p>'}</div>`
+    +`<div class="nav">${prev?`<button type="button" data-go="${esc(prev.key)}">← ${esc(prev.id)} ${esc(prev.title)}</button>`:"<span></span>"}${next?`<button type="button" data-go="${esc(next.key)}">${esc(next.id)} ${esc(next.title)} →</button>`:""}</div>`;
+  for(const pre of $("reader").querySelectorAll("pre")){
+    const b=document.createElement("button");b.type="button";b.className="copy";b.textContent="Copy";
+    b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(pre.innerText.replace(/Copy$/,"").trim());b.textContent="Copied"}catch(e){b.textContent="Select and copy"}setTimeout(()=>b.textContent="Copy",1600)});
+    pre.appendChild(b);
+  }
+}
+
+function render(){drawMap();drawList();drawFigures();drawReader()}
+
+function open(key,scroll){
+  const l=lessons.find(x=>x.key===key);if(!l)return;
+  current=l;render();
+  if(scroll){$("side").classList.remove("open");$("reader").scrollIntoView({behavior:"smooth",block:"start"})}
+}
+
+async function setStatus(s){
+  if(!current||!STATES.includes(s))return;
+  const key=current.key;progress[key]={status:s,at:Date.now()};saveLocal();render();
+  if(db){saving=saving.then(()=>db.doc("progress/"+key).set({status:s,at:Date.now()})).then(()=>{const e=$("saved");if(e)e.textContent="Saved to your Claude account."}).catch(()=>{const e=$("saved");if(e)e.textContent="Could not save online; kept in this browser."})}
+}
+
+$("reader").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.s)setStatus(b.dataset.s);if(b.dataset.go)location.hash=b.dataset.go});
+$("svg").addEventListener("click",e=>{const g=e.target.closest(".st");if(g)location.hash=g.dataset.k});
+$("svg").addEventListener("keydown",e=>{const g=e.target.closest(".st");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();location.hash=g.dataset.k}});
+$("q").addEventListener("input",drawList);
+$("tog").addEventListener("click",()=>$("side").classList.toggle("open"));
+addEventListener("hashchange",()=>open(location.hash.slice(1),true));
+const ro=new ResizeObserver(drawMap);ro.observe($("svg"));
+
+progress=loadLocal();
+fetch("course.json").then(r=>r.json()).then(data=>{
+  lessons=data.lessons;PARTS=data.parts||{};
+  LINES=data.lines.map(l=>[l.key,l.name,...l.parts]);for(const l of data.lines){COLORS[l.key]=l.color;LIST_COLORS[l.key]=l.listColor}
+  document.title=data.title;$("ttl").textContent=data.title;$("sub").textContent=data.subtitle||"";
+  const h=location.hash.slice(1);
+  current=lessons.find(l=>l.key===h)||nextLesson();render();
+}).catch(()=>{$("reader").innerHTML='<p class="wait">The lessons could not load. Reload the page.</p>'});
+
+(async()=>{
+  for(let i=0;i<50&&!window.claude?.use;i++)await new Promise(r=>setTimeout(r,200));
+  if(!window.claude?.use)return;
+  try{
+    db=await claude.use("db");if(!db)return;
+    const timer=setTimeout(()=>{},10000);
+    db.collection("progress").onSnapshot(snap=>{
+      clearTimeout(timer);
+      if(snap.metadata?.fromCache&&!snap.docs.length)return;
+      for(const d of snap.docs){const v=d.data();if(v&&STATES.includes(v.status))progress[d.id]={status:v.status,at:v.at||0}}
+      saveLocal();if(lessons.length)render();
+    },()=>clearTimeout(timer));
+    if(lessons.length)render();
+  }catch(e){db=null}
+})();
+}
+</script>
+</body>
+</html>
