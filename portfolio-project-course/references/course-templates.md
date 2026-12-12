@@ -108,7 +108,11 @@ Run it a part or two ahead of the user, so they keep working while later parts a
    a spec), a "source of truth" list of spec changes from parts already rewritten, how to verify (the
    user's own interpreter read-only, throwaway `uv run --no-project --with pkg==ver` envs in a scratch
    folder, generated test media), hard limits (never write in the user's repo, no git, no secrets, no
-   paid API calls), and the report format (changes other parts must follow, listed separately).
+   paid API calls; git only in a throwaway repo inside the scratch folder, so git steps can be tested), and
+   the report format (changes other parts must follow, listed separately). Writers will disagree across
+   lessons; they report, you decide, and you send each decision to every writer it touches.
+   Check data assumptions against the rules that use them (for example a public dataset filmed in another
+   time zone never triggers "night only" rules).
 2. Back up the parts first, then spawn one background rewriter per 3 to 4 lessons, in dependency order:
    parts that build on a rewritten part start after it, so they inherit its corrected specs.
 3. When writers finish, run a consistency pass yourself: grep every lesson for each reported spec change
