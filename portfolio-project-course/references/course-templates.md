@@ -79,7 +79,9 @@ reports broken course links, missing template sections, banned names, em dashes,
 lines and citation coverage per course. Grep for commands used in one part but never defined.
 
 ## Publishing the page
-1. `uv run --with markdown python scripts/build_course.py <course-dir> --title "..." --subtitle "..."`
+1. `uv run --with markdown --with pymdown-extensions python scripts/build_course.py <course-dir> --title "..." --subtitle "..."`
+   (pymdown-extensions is required: without superfences, code blocks inside numbered steps render as inline text.
+   After each build, check that the number of `<pre>` blocks equals the number of fenced blocks in the lessons.)
    writes `site/course.json` (parts, lines, lessons with rendered HTML). Copy
    `assets/course-page.html` to `site/index.html` once.
 2. Artifact tools: call `guide` (intent other, topic pages) once per session; publish with

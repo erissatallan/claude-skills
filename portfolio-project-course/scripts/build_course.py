@@ -1,7 +1,7 @@
 """Build site/course.json for the course page from OUTLINE.md and the lesson files.
 
 Usage:
-  uv run --with markdown python build_course.py <course-dir> [--title T] [--subtitle S] [--config course-config.json]
+  uv run --with markdown --with pymdown-extensions python build_course.py <course-dir> [--title T] [--subtitle S] [--config course-config.json]
 
 <course-dir> holds OUTLINE.md and part<N>/<ID>-<slug>.md files. Output: <course-dir>/site/course.json.
 
@@ -40,7 +40,9 @@ def parse_outline(text):
 
 def to_html(md_text):
     md_text = re.sub(r"\A\s*# .*\n", "", md_text, count=1)
-    html = markdown.markdown(md_text, extensions=["tables", "fenced_code", "sane_lists"])
+    # superfences renders code blocks nested inside numbered steps; plain fenced_code turns them into inline text
+    html = markdown.markdown(md_text, extensions=["tables", "pymdownx.highlight", "pymdownx.superfences", "sane_lists"],
+                             extension_configs={"pymdownx.highlight": {"use_pygments": False}})
     for name in SECTIONS_TO_FOLD:
         html = re.sub(
             rf"(<h2>{name}</h2>)(.*?)(?=<h2>|\Z)",
