@@ -99,3 +99,20 @@ lines and citation coverage per course. Grep for commands used in one part but n
 - Cloudflare blocks curl on some course sites; read those pages in the browser instead.
 - Open edX courses: the outline page lists units with stable `jump_to` links; unit HTML is at
   `/xblock/<usage id>` and often links a public Colab notebook you can download and summarise.
+
+## Revising lessons in place (rewrite passes)
+Lessons written by subagents were never run, so expect a rewrite pass once the user starts building.
+Run it a part or two ahead of the user, so they keep working while later parts are reworked.
+1. Write one shared rewrite brief (`course/REWRITE_BRIEF.md`): the reason, the formatting rules (every
+   command on its own line in a bash block with a `# what it does / what to expect` comment; Python stays
+   a spec), a "source of truth" list of spec changes from parts already rewritten, how to verify (the
+   user's own interpreter read-only, throwaway `uv run --no-project --with pkg==ver` envs in a scratch
+   folder, generated test media), hard limits (never write in the user's repo, no git, no secrets, no
+   paid API calls), and the report format (changes other parts must follow, listed separately).
+2. Back up the parts first, then spawn one background rewriter per 3 to 4 lessons, in dependency order:
+   parts that build on a rewritten part start after it, so they inherit its corrected specs.
+3. When writers finish, run a consistency pass yourself: grep every lesson for each reported spec change
+   (renamed fields, new config keys, corrected sizes, model files, paths) and patch the stragglers.
+4. Run `scripts/check_course.py`, rebuild, republish, and add the new spec changes to the brief's
+   source-of-truth list before the next wave.
+Expect lessons to roughly double in length; that is the cost of commands the user can follow.

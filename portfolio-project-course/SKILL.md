@@ -58,6 +58,8 @@ Spawn one named background writer per part (or two small parts per writer), each
 ### B4. Check, publish, track
 Run `scripts/check_course.py` (valid course links against the maps, banned names, missing sections, long code blocks, em dashes, citation coverage per course). Fix or explain each finding. Then build and publish the course page: `scripts/build_course.py` turns the outline and lessons into `course.json`; `assets/course-page.html` renders it as a network map (one line per project, a station per lesson) with a reader and Not started / In progress / Done buttons saved to the artifact database so progress follows the user across devices and later sessions can read it. Publish with the artifact tools (publish files, then declare `db` with a `progress` rule and `user`), test locally with `python3 -m http.server` because browser automation cannot click inside the sandboxed artifact frame, and save a memory pointer to the page and its slug. Details and gotchas: `references/course-templates.md`.
 
+When the user starts building, run rewrite passes a part or two ahead of them to turn prose into exact, verified commands ("Revising lessons in place" in `references/course-templates.md`).
+
 Report coverage honestly ("cites 45 of 59 Academy lessons; the rest are segmentation and paid features these projects do not use") and offer optional lessons that would close a real skill gap (for example a fine-tuning lesson if no project trains a model).
 
 ## Output checklist
