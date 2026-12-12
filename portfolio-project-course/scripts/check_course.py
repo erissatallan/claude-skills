@@ -42,7 +42,8 @@ def main():
         if "—" in t:
             problems.append(f"{n}: em dash")
         for b in banned:
-            if b.lower() in t.lower():
+            # whole words only: a short name such as "Lua" must not match "evaluation"
+            if re.search(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", t, re.I):
                 problems.append(f"{n}: banned name '{b}'")
         # verified reference code (collapsed "??? solution" blocks, or a "## Solution" section) has no length limit
         kept, skip = [], None

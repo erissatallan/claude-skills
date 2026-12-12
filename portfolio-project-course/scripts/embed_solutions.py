@@ -28,8 +28,10 @@ def git(*args: str) -> str:
 def block(tag: str, path: str, indent: int) -> list[str]:
     pad = " " * indent
     lang = LANG.get(Path(path).suffix, "text")
-    body = [(pad + "    " + line) if line else "" for line in git("show", f"{tag}:{path}").rstrip("\n").splitlines()]
-    return ["", f'{pad}??? solution "{path}"', f"{pad}    ```{lang}", *body, f"{pad}    ```", ""]
+    text = git("show", f"{tag}:{path}").rstrip("\n")
+    body = [(pad + "    " + line) if line else "" for line in text.splitlines()]
+    fence = "````" if "```" in text else "```"  # a file with its own code fences (a README) needs a longer fence
+    return ["", f'{pad}??? solution "{path}"', f"{pad}    {fence}{lang}", *body, f"{pad}    {fence}", ""]
 
 
 def strip_old(lines: list[str]) -> list[str]:

@@ -75,7 +75,7 @@ decide and tell both. Keep features right-sized for a portfolio; prefer the simp
 
 ## Checks before publishing
 `python3 scripts/check_course.py <course-dir> --map <provider>-map.json --banned "Name1,Name2"`
-reports broken course links, missing template sections, banned names, em dashes, code blocks over 25
+reports broken course links, missing template sections, banned names (whole words, case-insensitive), em dashes, code blocks over 25
 lines and citation coverage per course. Grep for commands used in one part but never defined.
 
 ## Publishing the page
