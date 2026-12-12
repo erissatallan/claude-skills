@@ -44,8 +44,24 @@ def main():
         for b in banned:
             if b.lower() in t.lower():
                 problems.append(f"{n}: banned name '{b}'")
-        # an optional "## Solution" section holds verified reference code in collapsed blocks: no length limit
-        outside = re.sub(r"^## Solution\n.*?(?=^## |\Z)", "", t, flags=re.S | re.M)
+        # verified reference code (collapsed "??? solution" blocks, or a "## Solution" section) has no length limit
+        kept, skip = [], None
+        for line in t.split("\n"):
+            ind = len(line) - len(line.lstrip())
+            if skip is not None and (not line.strip() or ind > skip):
+                continue
+            skip = ind if line.lstrip().startswith('??? solution "') else None
+            if skip is None:
+                kept.append(line)
+        outside = re.sub(r"^## Solution\n.*?(?=^## |\Z)", "", "\n".join(kept), flags=re.S | re.M)
+        for m in re.finditer(r"^## Steps\n(.*?)(?=^## )", outside, re.S | re.M):
+            seen_step = False
+            for line in m.group(1).split("\n"):
+                if re.match(r"^\d+\. \*\*", line):
+                    seen_step = True
+                elif seen_step and line.strip() and not line.startswith(" "):
+                    problems.append(f"{n}: unindented text inside a numbered step (the list breaks; indent 4 spaces)")
+                    break
         for blk in re.findall(r"```[^\n]*\n(.*?)```", outside, re.S):
             if blk.count("\n") > a.max_block:
                 problems.append(f"{n}: code block over {a.max_block} lines outside a Solution section")
