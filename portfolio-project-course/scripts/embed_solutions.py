@@ -1,9 +1,11 @@
-"""Write each lesson's "## Solution" section from the reference repo's per-lesson git tags.
+"""Put each lesson's reference code into the step that writes it, as collapsed blocks.
 
 usage: python3 embed_solutions.py <course-dir> <reference-repo>
-Map: <course-dir>/solutions.json  {"1.1": ["src/pkg/module.py", "tests/test_x.py"], ...}
-Each file is shown as it was at git tag lesson-<id> in the reference repo, in a collapsed block
-(pymdownx.details "??? solution"), inserted before "## Checkpoint". Re-running replaces the section.
+Map: <course-dir>/solutions.json  {"1.1": {"src/pkg/geometry.py": 3, ...}, ...}  (file -> step number)
+Each file is shown as it is at git tag lesson-<id> in the reference repo.
+Placement: inside the numbered step given in the map (the step after which the file is complete), indented to
+sit within that step. Files mapped to null go into a closing "## Solution" section before "## Checkpoint".
+Re-running removes the old blocks first, so it is safe to repeat.
 """
 
 import json
@@ -16,34 +18,79 @@ HERE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
 REF = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else HERE.parent / "reference"
 LANG = {".py": "python", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml", ".sql": "sql", ".sh": "bash",
         ".html": "html", ".j2": "html", ".json": "json", ".md": "markdown", ".csv": "text", ".plist": "xml"}
+STEP = re.compile(r"^(?:(\d+)\.\s|\*\*(\d+)\.)")
 
 
-def file_at(tag: str, path: str) -> str:
-    return subprocess.run(["git", "-C", str(REF), "show", f"{tag}:{path}"],
-                          check=True, capture_output=True, text=True).stdout.rstrip("\n")
+def git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(REF), *args], check=True, capture_output=True, text=True).stdout
 
 
-def section(lesson: str, paths: list[str]) -> str:
+def block(tag: str, path: str, indent: int) -> list[str]:
+    pad = " " * indent
+    lang = LANG.get(Path(path).suffix, "text")
+    body = [(pad + "    " + line) if line else "" for line in git("show", f"{tag}:{path}").rstrip("\n").splitlines()]
+    return ["", f'{pad}??? solution "{path}"', f"{pad}    ```{lang}", *body, f"{pad}    ```", ""]
+
+
+def strip_old(lines: list[str]) -> list[str]:
+    """Remove earlier solution blocks and the closing Solution section."""
+    out, skip_indent = [], None
+    for line in lines:
+        if skip_indent is not None:
+            if not line.strip() or len(line) - len(line.lstrip()) > skip_indent:
+                continue
+            skip_indent = None
+        if line.lstrip().startswith('??? solution "'):
+            skip_indent = len(line) - len(line.lstrip())
+            while out and not out[-1].strip():
+                out.pop()
+            continue
+        out.append(line)
+    text = re.sub(r"^## Solution\n.*?(?=^## )", "", "\n".join(out), flags=re.S | re.M)
+    return text.split("\n")
+
+
+def embed(md: Path, lesson: str, paths: dict) -> str:
     tag = f"lesson-{lesson}"
-    date = subprocess.run(["git", "-C", str(REF), "log", "-1", "--format=%cs", tag],
-                          check=True, capture_output=True, text=True).stdout.strip()
-    out = ["## Solution",
-           f"Try each file yourself first. These are the reference versions at the end of this lesson; "
-           f"they passed this lesson's tests and checkpoint on {date}. Yours may differ and still be right.", ""]
-    for p in paths:
-        lang = LANG.get(Path(p).suffix, "text")
-        body = "\n".join(("    " + line) if line else "" for line in file_at(tag, p).splitlines())
-        out += [f'??? solution "{p}"', f"    ```{lang}", body, "    ```", ""]
-    return "\n".join(out).rstrip() + "\n\n"
+    lines = strip_old(md.read_text().split("\n"))
+    start = lines.index("## Steps") + 1
+    end = next(i for i in range(start, len(lines)) if lines[i].startswith("## "))
+    steps = []  # (first line, last line exclusive, indent)
+    for i in range(start, end):
+        m = STEP.match(lines[i])
+        if m:
+            indent = 4 if m.group(1) else 0  # Markdown needs 4 spaces to nest a block in a list item
+            steps.append([i, end, indent])
+    for a, b in zip(steps, steps[1:]):
+        a[1] = b[0]
+    by_number = {int(lines[st[0]].split(".")[0].strip("*")): st for st in steps}
+    inserts, leftovers = {}, []
+    for p, step in paths.items():
+        st = by_number.get(step) if isinstance(step, int) else None
+        if st is None:
+            leftovers.append(p)
+        else:
+            inserts.setdefault(st[1], []).extend(block(tag, p, st[2]))
+    for key in sorted(inserts, reverse=True):
+        at = key
+        while at > 0 and not lines[at - 1].strip():
+            at -= 1
+        lines[at:at] = inserts[key]
+    text = "\n".join(lines)
+    if leftovers:
+        date = git("log", "-1", "--format=%cs", tag).strip()
+        sec = ["## Solution", f"Reference versions at the end of this lesson; they passed its tests on {date}."]
+        for p in leftovers:
+            sec += block(tag, p, 0)
+        text = text.replace("## Checkpoint", "\n".join(sec).rstrip() + "\n\n## Checkpoint", 1)
+    return text
 
 
 def main() -> None:
     mapping = json.loads((HERE / "solutions.json").read_text())
     for lesson, paths in mapping.items():
         md = next((HERE / f"part{lesson.split('.')[0]}").glob(f"{lesson}-*.md"))
-        text = re.sub(r"## Solution\n.*?(?=^## )", "", md.read_text(), flags=re.S | re.M)
-        text = text.replace("## Checkpoint", section(lesson, paths) + "## Checkpoint", 1)
-        md.write_text(text)
+        md.write_text(embed(md, lesson, paths))
         print(f"{lesson}: {len(paths)} files -> {md.name}")
 
 

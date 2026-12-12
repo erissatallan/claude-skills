@@ -124,15 +124,28 @@ Run it a part or two ahead of the user, so they keep working while later parts a
 Expect lessons to roughly double in length; that is the cost of commands the user can follow.
 
 ## Reference solutions (when the user asks to see the code)
-Some users want each lesson's code available but hidden until they expand it. Never paste unrun code.
+Some users want each lesson's code available but hidden until they expand it, next to the step that writes it.
+Never paste unrun code.
 1. Keep a private reference repo outside the public one: copy the user's tracked files, symlink large data and
    weights, `uv sync`, and `git init` it locally (no remote). Tag the baseline `lesson-<id>` for the lesson the user
    last finished.
 2. For each lesson in order: write the files the lesson specifies, run the lesson's tests and every checkpoint
    command, then commit and tag `lesson-<id>`. Later lessons grow earlier files, so a lesson shows each file as it
    is at its own tag. Lessons build on each other: do them in order (one writer per part, sequential).
-3. List each lesson's files in `<course-dir>/solutions.json` and run
-   `python3 scripts/embed_solutions.py <course-dir> <reference-repo>`. It writes a `## Solution` section (one
-   collapsed `??? solution "<path>"` block per file) before `## Checkpoint`, with the date the code passed.
-4. The build needs `pymdownx.details` (in `build_course.py`); the page styles `details.solution`;
-   `check_course.py` exempts the Solution section from the code-block length limit.
+3. Map each lesson's files to the step that completes them in `<course-dir>/solutions.json`
+   (`{"1.4": {"src/pkg/tracking.py": 3, "tests/test_tracking.py": 4}}`; `null` puts a file in a closing Solution
+   section). Choose step numbers by hand: matching file or class names automatically puts blocks in wrong steps.
+4. Run `python3 scripts/normalize_lists.py <course-dir>` then
+   `python3 scripts/embed_solutions.py <course-dir> <reference-repo>`. The embed script places one collapsed
+   `??? solution "<path>"` block inside each mapped step, indented 4 spaces; re-running replaces old blocks.
+5. The build needs `pymdownx.details` (in `build_course.py`); the page styles `details.solution`;
+   `check_course.py` exempts solution blocks from the code-block length limit and flags unindented text inside a
+   numbered step.
+
+## Markdown list rules (Python-Markdown is strict)
+- Everything inside a numbered step ("N. **Title**"), including code fences and notes, must be indented 4 spaces.
+  Otherwise the list ends, and the next step restarts at "1." (Python-Markdown ignores start numbers).
+- A list needs a blank line before it, or it renders as one run-on paragraph.
+- Fix both with `scripts/normalize_lists.py`; it indents block by block and never re-indents a block that is
+  already deep enough (shifting a whole step uniformly turns nested bullet lists into code blocks).
+- After each build, check: one `<ol>` per Steps section, `<pre>` count equals fenced-block count, no literal `???`.
