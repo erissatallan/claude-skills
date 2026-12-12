@@ -41,7 +41,7 @@ def parse_outline(text):
 def to_html(md_text):
     md_text = re.sub(r"\A\s*# .*\n", "", md_text, count=1)
     # superfences renders code blocks nested inside numbered steps; plain fenced_code turns them into inline text
-    html = markdown.markdown(md_text, extensions=["tables", "pymdownx.highlight", "pymdownx.superfences", "sane_lists"],
+    html = markdown.markdown(md_text, extensions=["tables", "pymdownx.highlight", "pymdownx.superfences", "pymdownx.details", "sane_lists"],
                              extension_configs={"pymdownx.highlight": {"use_pygments": False}})
     for name in SECTIONS_TO_FOLD:
         html = re.sub(

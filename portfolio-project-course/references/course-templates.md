@@ -122,3 +122,17 @@ Run it a part or two ahead of the user, so they keep working while later parts a
 4. Run `scripts/check_course.py`, rebuild, republish, and add the new spec changes to the brief's
    source-of-truth list before the next wave.
 Expect lessons to roughly double in length; that is the cost of commands the user can follow.
+
+## Reference solutions (when the user asks to see the code)
+Some users want each lesson's code available but hidden until they expand it. Never paste unrun code.
+1. Keep a private reference repo outside the public one: copy the user's tracked files, symlink large data and
+   weights, `uv sync`, and `git init` it locally (no remote). Tag the baseline `lesson-<id>` for the lesson the user
+   last finished.
+2. For each lesson in order: write the files the lesson specifies, run the lesson's tests and every checkpoint
+   command, then commit and tag `lesson-<id>`. Later lessons grow earlier files, so a lesson shows each file as it
+   is at its own tag. Lessons build on each other: do them in order (one writer per part, sequential).
+3. List each lesson's files in `<course-dir>/solutions.json` and run
+   `python3 scripts/embed_solutions.py <course-dir> <reference-repo>`. It writes a `## Solution` section (one
+   collapsed `??? solution "<path>"` block per file) before `## Checkpoint`, with the date the code passed.
+4. The build needs `pymdownx.details` (in `build_course.py`); the page styles `details.solution`;
+   `check_course.py` exempts the Solution section from the code-block length limit.

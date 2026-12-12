@@ -44,9 +44,11 @@ def main():
         for b in banned:
             if b.lower() in t.lower():
                 problems.append(f"{n}: banned name '{b}'")
-        for blk in re.findall(r"```[^\n]*\n(.*?)```", t, re.S):
+        # an optional "## Solution" section holds verified reference code in collapsed blocks: no length limit
+        outside = re.sub(r"^## Solution\n.*?(?=^## |\Z)", "", t, flags=re.S | re.M)
+        for blk in re.findall(r"```[^\n]*\n(.*?)```", outside, re.S):
             if blk.count("\n") > a.max_block:
-                problems.append(f"{n}: code block over {a.max_block} lines (solution code?)")
+                problems.append(f"{n}: code block over {a.max_block} lines outside a Solution section")
         for mp, rx in maps:
             for c, l in re.findall(rx, t):
                 if l not in mp.get(c, {}):
