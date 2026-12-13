@@ -67,12 +67,14 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
         a[1] = b[0]
     by_number = {int(lines[st[0]].split(".")[0].strip("*")): st for st in steps}
     inserts, leftovers = {}, []
-    for p, step in paths.items():
+    for p, spec in paths.items():
+        # spec is a step number, or {"step": N, "ref": "<commit>"} to show a later fix of the same file
+        step, ref = (spec.get("step"), spec.get("ref", tag)) if isinstance(spec, dict) else (spec, tag)
         st = by_number.get(step) if isinstance(step, int) else None
         if st is None:
             leftovers.append(p)
         else:
-            inserts.setdefault(st[1], []).extend(block(tag, p, st[2]))
+            inserts.setdefault(st[1], []).extend(block(ref, p, st[2]))
     for key in sorted(inserts, reverse=True):
         at = key
         while at > 0 and not lines[at - 1].strip():

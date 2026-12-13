@@ -135,6 +135,8 @@ Never paste unrun code.
 3. Map each lesson's files to the step that completes them in `<course-dir>/solutions.json`
    (`{"1.4": {"src/pkg/tracking.py": 3, "tests/test_tracking.py": 4}}`; `null` puts a file in a closing Solution
    section). Choose step numbers by hand: matching file or class names automatically puts blocks in wrong steps.
+   If a later lesson fixes a bug in an earlier lesson's file, don't rewrite the reference history: map the earlier
+   entry as `{"step": N, "ref": "<fix commit>"}` so that lesson shows the corrected file.
 4. Run `python3 scripts/normalize_lists.py <course-dir>` then
    `python3 scripts/embed_solutions.py <course-dir> <reference-repo>`. The embed script places one collapsed
    `??? solution "<path>"` block inside each mapped step, indented 4 spaces; re-running replaces old blocks.
