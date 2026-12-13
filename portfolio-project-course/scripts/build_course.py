@@ -195,9 +195,15 @@ def part_flow(body, deps, map_keys):
         return seen
     edges = {(a, b) for a, b in edges if b not in reach(a, (a, b))}
     lines = [f"caption: {caption}"]
-    for p in sorted(outside, key=int):
-        link = f" @ #part-{p}" if f"part-{p}" in map_keys else ""
-        lines.append(f"p{p} [data] From Part {p}|{', '.join(sorted(outside[p]))}{link}")
+    if len(outside) > 3:
+        # many earlier parts: one box, or the first row gets too wide to read
+        edges = {(("pX" if a.startswith("p") and a[1:].isdigit() else a), b) for a, b in edges}
+        link = " @ #project" if "project" in map_keys else ""
+        lines.append(f"pX [data] From earlier parts|Parts {', '.join(sorted(outside, key=int))}{link}")
+    else:
+        for p in sorted(outside, key=int):
+            link = f" @ #part-{p}" if f"part-{p}" in map_keys else ""
+            lines.append(f"p{p} [data] From Part {p}|{', '.join(sorted(outside[p]))}{link}")
     for lid, produces in rows:
         lines.append(f"{node(lid)} [code] {lid}|{produces} @ #l-{lid.replace('.', '-')}")
     for a, b in sorted(edges):
