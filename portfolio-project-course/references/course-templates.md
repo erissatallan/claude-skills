@@ -9,6 +9,8 @@
     WRITER_BRIEF.md    rules every writer follows
     <provider>-map.json / .md   lesson-level maps of the real courses
     part0/ part1/ ...  one markdown file per lesson: <ID>-<slug>.md
+    maps/              optional: project.md and part<N>.md (see maps-and-plain-words.md)
+    course-config.json optional: title, lines, the "Where you are" strip
     site/              course.json (built), index.html (from assets/course-page.html)
   <public-repo>/       the user's code; never contains research/ or course/
 ```
@@ -23,6 +25,17 @@ Train your first YOLO, lesson slug video-inference; `OCV 6` = OpenCV Bootcamp un
 ```
 # <ID> <Title>
 Project: <project> · Milestone: <M from RESEARCH.md> · Time: <hours> · Builds on: <lesson ids>
+Map: <strip ids this lesson builds, from course-config.json>
+
+## In plain words
+**High school.** 3 to 4 sentences, an everyday analogy, no jargon, nothing false.
+
+**College.** 3 to 5 sentences with the real terms and the key mechanism.
+
+**The one idea to keep:** one short sentence.
+
+## This lesson in one picture
+One ```flow block (5 to 9 boxes, AI boxes marked, failure edges shown) with a caption: line.
 
 ## Why this lesson
 2 to 4 sentences: what it adds and why a hiring manager would care.
@@ -36,6 +49,8 @@ Files, functions, commands, inputs and outputs, data shapes. Specs, not solution
 ## Steps
 Numbered, plain-English build order and the decisions to make. Every command the user runs
 sits on its own line in a ```bash block with a `# what it does` comment; no command hides inside prose.
+On a third to a half of the steps, an indented `**In short:**` paragraph says what the step does and why;
+under the steps whose mechanism is hard to picture, a ```flow or ```figure diagram (indented 4 spaces).
 
 ## Hints
 At most 3 lines each; API names and shapes only, verified against current docs. Never a solution.
@@ -54,6 +69,9 @@ Suggested commit message and the line to add to NOTES.md.
 
 ## Stretch (optional)
 ```
+
+The Map line, In plain words, the one picture, In short notes and diagrams are optional per course; the
+method and its rules are in `references/maps-and-plain-words.md`. `check_course.py` does not require them.
 
 ## WRITER_BRIEF.md essentials
 - Who the learner is (experience level, hardware, hours per week) and that they write all the code.
@@ -82,8 +100,10 @@ lines and citation coverage per course. Grep for commands used in one part but n
 1. `uv run --with markdown --with pymdown-extensions python scripts/build_course.py <course-dir> --title "..." --subtitle "..."`
    (pymdown-extensions is required: without superfences, code blocks inside numbered steps render as inline text.
    After each build, check that the number of `<pre>` blocks equals the number of fenced blocks in the lessons.)
-   writes `site/course.json` (parts, lines, lessons with rendered HTML). Copy
-   `assets/course-page.html` to `site/index.html` once.
+   writes `site/course.json` (parts, lines, lessons with rendered HTML, and `maps` from `maps/*.md`;
+   it reads `course-config.json` from the course folder if present). `--out <scratch>` builds elsewhere
+   for checks. Copy `assets/course-page.html` to `site/index.html` once, and again after the skill's page
+   changes. Then run `scripts/check_render.py <course-dir>` (steps not merged or split, no leftovers).
 2. Artifact tools: call `guide` (intent other, topic pages) once per session; publish with
    `publish_files` (`index.html`, `course.json`), then `declare_capabilities` with
    `{"db": {"rules": [{"path": "progress", "read": "view", "write": "owner"}]}, "user": {}}`.

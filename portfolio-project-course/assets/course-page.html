@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Course</title>
-<meta name="claude:search" content="A self-paced course that walks through building a set of portfolio projects, drawn as a transit map where each station is a lesson. You open a lesson, read its readings and spec, write the code yourself, then mark it in progress or done. Deep green map band above a white lesson reader with a lesson list. Also a syllabus, study plan, curriculum tracker.">
+<meta name="claude:search" content="A self-paced course that walks through building a set of portfolio projects, drawn as a transit map where each station is a lesson, with a project map, part maps and plain-language lesson openers. You open a lesson, read its readings and spec, write the code yourself, then mark it in progress or done. Deep green map band above a white lesson reader with a lesson list. Also a syllabus, study plan, curriculum tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a calm, exact study guide; the work is the code he writes, the page keeps him oriented.
+/* VOICE: a calm, exact study guide; the work is the code the learner writes, the page keeps them oriented.
    IDEA: a transit authority network map: one line per project or part, every lesson a station.
    PICTURE: the live network map in the first screen; stations fill as lessons are done; the next station rings.
    COLOUR and TYPE: deep green ground, white and lime-white text, one colour per line, coral only for the gated line; Inter Tight 700 titles, Inter body.
    LAYOUT: green map band, then a white two-column reader (lesson list left, lesson right); stacks below 900px. */
 :root{color-scheme:light dark;--g:#00463c;--g2:#003a32;--lime:#e6f5c8;--coral:#ff6f59;
 --bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#10201c,#e8efe9);--soft:light-dark(#5a6b66,#9fb1aa);
---rule:light-dark(#dfe6e3,#24332e);--tint:light-dark(#f2f7f0,#14231e);--link:light-dark(#00695a,#8fdcc8)}
+--rule:light-dark(#dfe6e3,#24332e);--tint:light-dark(#f2f7f0,#14231e);--link:light-dark(#00695a,#8fdcc8);
+--aif:light-dark(#00463c,#e6f5c8);--ait:light-dark(#ffffff,#00463c);--bad:light-dark(#d9483a,#ff8a75);--hl:light-dark(#e6f5c8,#1d3a30)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -35,6 +36,7 @@ a{color:var(--link)}
 .map .st{cursor:pointer}.map .st:focus{outline:none}.map .st:focus-visible circle{stroke:#fff;stroke-width:4}
 .map text{font:600 13px Inter,sans-serif;fill:#fff}
 .map .lbl{font:700 14px "Inter Tight",sans-serif}
+.map text.st:focus-visible{text-decoration:underline}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--lime);margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--lime)}
 .legend .d{background:var(--lime)}.legend .h{background:linear-gradient(90deg,var(--lime) 50%,transparent 50%)}
@@ -67,28 +69,73 @@ a{color:var(--link)}
 .copy{position:absolute;top:6px;right:6px;font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
 .hints{border:1.5px dashed var(--rule);border-radius:10px;padding:10px 16px;margin:24px 0}
 .hints summary{cursor:pointer;font-weight:600;min-height:32px}
+details.solution{border:1px solid var(--rule);border-radius:10px;padding:6px 14px;margin:10px 0}
+details.solution summary{cursor:pointer;font-weight:600;min-height:32px;font-family:ui-monospace,Menlo,monospace;font-size:.9em}
+details.solution summary::before{content:"Solution: ";font-family:inherit}
 .wait{background:var(--tint);border-radius:10px;padding:18px;color:var(--soft)}
 .nav{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;flex-wrap:wrap}
 .scroll{overflow-x:auto}
 .mob{display:none}
+/* maps and plain explanations */
+.top .tour{display:inline-block;margin-top:10px;color:#fff;font-weight:600}
+.pm{display:flex;align-items:center;min-height:44px;padding:8px 10px;margin:14px 0 0;border-radius:8px;background:var(--tint);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
+.pm[aria-current]{outline:2px solid var(--link)}
+.pt a{color:inherit;text-decoration:none}.pt a:hover{text-decoration:underline}
+.where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 18px;padding:10px 12px;background:var(--tint);border-radius:10px;font-size:13px;line-height:1.3}
+.where .wl{font-weight:600;margin-right:4px}
+.where .grp{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.where .gl{color:var(--soft);font-size:12px;margin-right:2px}
+.where .sep{color:var(--soft)}
+.where .chip{padding:3px 9px;border-radius:99px;border:1px solid var(--rule);text-decoration:none;color:var(--ink);background:var(--bg)}
+.where .chip.built{border-color:var(--link)}
+.where .chip.built::before{content:"\2713\00a0";color:var(--link)}
+.where .chip.here{background:var(--aif);border-color:var(--aif);color:var(--ait);font-weight:600}
+.plain{background:var(--tint);border-radius:12px;padding:2px 20px 12px;margin:6px 0 22px}
+.plain h2{margin-top:16px}
+.short{border-left:3px solid var(--link);background:var(--tint);padding:6px 12px;border-radius:0 8px 8px 0;font-size:15px}
+.body figure{margin:18px 0}
+.body figure svg{display:block;max-width:100%;height:auto}
+.body figcaption{font-size:14px;color:var(--soft);margin-top:6px}
+.flow text{font:12.5px Inter,sans-serif;fill:var(--ink)}
+.flow .b{font-weight:600}
+.flow .ov text{font-size:11.5px}.flow .ov .fl-lt{font-size:11px}
+.flow .fl-s{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}
+.flow .k-ai .fl-s{fill:var(--aif);stroke:var(--aif)}.flow .k-ai text{fill:var(--ait)}
+.flow .fl-tag{font-size:10px;font-weight:700}
+.flow .k-store .fl-s,.flow .k-data .fl-s{fill:var(--tint)}.flow .k-data .fl-s{stroke:var(--soft)}
+.flow .k-person .fl-s{stroke-dasharray:5 4}
+.flow .k-ext .fl-s{stroke-dasharray:1.5 3;stroke-width:2}
+.flow .k-fail .fl-s{stroke:var(--bad)}.flow .k-fail text{fill:var(--bad)}
+.flow .k-here .fl-s{stroke:var(--link);stroke-width:3;fill:var(--hl)}
+.flow .fl-e{stroke:var(--soft);stroke-width:1.4;fill:none}.flow .fl-e.fail{stroke:var(--bad);stroke-dasharray:5 4}
+.flow .fl-ah{fill:var(--soft)}.flow .fl-ah.fail{fill:var(--bad)}
+.flow .fl-lb{fill:var(--bg)}.flow .fl-lt{font-size:11.5px;fill:var(--soft)}.flow .fl-lt.fail{fill:var(--bad)}
+.flow a{cursor:pointer}.flow a:hover .fl-s,.flow a:focus-visible .fl-s{stroke:var(--link);stroke-width:2.6}
+.flow a.st-done .fl-s{fill:var(--hl);stroke:var(--link);stroke-width:2}
+.flow a.st-doing .fl-s{stroke:var(--link);stroke-width:2;stroke-dasharray:6 3}
+.flow .built .fl-s{stroke:var(--link);stroke-width:2.6}
+.body.wide{max-width:none}
+.body.wide>p,.body.wide>ul,.body.wide>ol{max-width:72ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin:6px 0 0}
+.key i{display:inline-block;width:22px;height:13px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1.4px solid var(--ink);background:var(--bg)}
+.key .ai{background:var(--aif);border-color:var(--aif)}.key .st{background:var(--tint);border-radius:50%/30%}
+.key .pe{border-style:dashed;border-radius:7px}.key .ex{border-style:dotted;border-width:2px}.key .fa{border-color:var(--bad)}
+.key .bu{border-color:var(--link);border-width:2.6px}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}.side .lists{display:none}.side.open .lists{display:block}.mob{display:inline-flex;margin-top:10px}}
 @media(prefers-reduced-motion:no-preference){.map .next circle.ring{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{r:15}}}
-details.solution{border:1px solid #ccc;border-radius:10px;padding:6px 14px;margin:10px 0}
-details.solution summary{cursor:pointer;font-weight:600;min-height:32px;font-family:ui-monospace,Menlo,monospace;font-size:.9em}
-details.solution summary::before{content:"Solution: "}
 </style>
 </head>
 <body>
 <header class="band top"><div class="wrap">
   <div class="head">
-    <div><h1 id="ttl">Course</h1><p id="sub"></p></div>
+    <div><h1 id="ttl">Course</h1><p id="sub"></p><a class="tour" id="tour" href="#project" hidden>How it all fits: the project map</a></div>
     <div class="figs">
       <div class="fig1"><b id="fDone">0 / 0</b><span>lessons done</span></div>
       <div class="fig1"><b id="fHrs">0 h</b><span>left, at your pace</span></div>
     </div>
   </div>
-  <div class="map" id="map" role="img" aria-label="Course map: five lines of lessons"><svg id="svg"></svg></div>
-  <div class="legend"><span><i></i>not started</span><span><i class="h"></i>in progress</span><span><i class="d"></i>done</span><span>Tap a station to open its lesson</span></div>
+  <div class="map" id="map" role="img" aria-label="Course map: one line of lessons per project"><svg id="svg"></svg></div>
+  <div class="legend"><span><i></i>not started</span><span><i class="h"></i>in progress</span><span><i class="d"></i>done</span><span id="tapHint">Tap a station to open its lesson</span></div>
 </div></header>
 
 <main class="band"><div class="main">
@@ -104,9 +151,9 @@ details.solution summary::before{content:"Solution: "}
 
 <script>
 {
-let COLORS={},LIST_COLORS={},LINES=[],PARTS={};
+let COLORS={},LIST_COLORS={},LINES=[],LINE_MAP={},PARTS={};
 const STATES=["todo","doing","done"];
-let lessons=[],progress={},db=null,current=null,saving=Promise.resolve();
+let lessons=[],maps={},progress={},db=null,current=null,view=null,saving=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hrs=h=>{const n=String(h).match(/[\d.]+/g);return n?Math.max(...n.map(Number)):0};
@@ -125,7 +172,9 @@ function drawMap(){
     const ls=lessons.filter(l=>parts.includes(l.part)),y=rowH*r+rowH*(narrow?.62:.5),c=COLORS[line];
     const step=(W-left-right)/Math.max(ls.length-1,1);
     out+=`<line x1="${left}" y1="${y}" x2="${left+step*(ls.length-1)}" y2="${y}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
-    out+=narrow?`<text class="lbl" x="${left}" y="${y-16}" fill="${c}" style="fill:${c}">${esc(name)}</text>`:`<text class="lbl" x="${left-18}" y="${y+5}" text-anchor="end" style="fill:${c}">${esc(name)}</text>`;
+    // a line label opens its part map when there is one
+    const mk=LINE_MAP[line],lk=mk&&maps[mk]?` st" tabindex="0" role="link" aria-label="${esc(name)} map" data-k="${esc(mk)}`:"";
+    out+=narrow?`<text class="lbl${lk}" x="${left}" y="${y-16}" fill="${c}" style="fill:${c}">${esc(name)}</text>`:`<text class="lbl${lk}" x="${left-18}" y="${y+5}" text-anchor="end" style="fill:${c}">${esc(name)}</text>`;
     ls.forEach((l,i)=>{
       const x=left+step*i,st=stat(l),rad=narrow?7:9,isNext=l===nx;
       const fill=st==="done"?c:st==="doing"?`url(#h-${line})`:"#00463c";
@@ -142,12 +191,14 @@ function drawMap(){
 
 function drawList(){
   const q=$("q").value.trim().toLowerCase();
-  $("lists").innerHTML=LINES.map(([line,name,...parts])=>parts.map(p=>{
+  $("lists").innerHTML=(maps.project?`<a class="pm" href="#project"${view==="project"?' aria-current="page"':""}>How it all fits: the project map</a>`:"")
+    +LINES.map(([line,name,...parts])=>parts.map(p=>{
     const ls=lessons.filter(l=>l.part===p&&(!q||(l.id+" "+l.title).toLowerCase().includes(q)));
     if(!ls.length)return"";
     const all=lessons.filter(l=>l.part===p),done=all.filter(l=>stat(l)==="done").length;
-    return `<div class="pt"><span>Part ${esc(p)} · ${esc(PARTS[p]||name)}</span><small>${done}/${all.length}</small></div><ul class="ls" style="--c:${LIST_COLORS[line]}">`
-      +ls.map(l=>`<li class="${stat(l)}"><a href="#${esc(l.key)}"${current===l?' aria-current="page"':""}><span class="dot"></span><span class="${l.ready?"":"todo-w"}">${esc(l.id)} ${esc(l.title)}</span><span class="hrs">${esc(l.hours)} h</span></a></li>`).join("")+"</ul>";
+    const pn=`Part ${esc(p)} · ${esc(PARTS[p]||name)}`,mk="part-"+p;
+    return `<div class="pt">${maps[mk]?`<a href="#${mk}"${view===mk?' aria-current="page"':""}>${pn} ›</a>`:`<span>${pn}</span>`}<small>${done}/${all.length}</small></div><ul class="ls" style="--c:${LIST_COLORS[line]}">`
+      +ls.map(l=>`<li class="${stat(l)}"><a href="#${esc(l.key)}"${current===l&&!view?' aria-current="page"':""}><span class="dot"></span><span class="${l.ready?"":"todo-w"}">${esc(l.id)} ${esc(l.title)}</span><span class="hrs">${esc(l.hours)} h</span></a></li>`).join("")+"</ul>";
   }).join("")).join("");
 }
 
@@ -158,7 +209,30 @@ function drawFigures(){
   $("fHrs").textContent=`${Math.round(left)} h`;
 }
 
+// progress overlay: strip chips and map boxes (data-id) whose lessons are all done get "built";
+// lesson boxes in part maps (links to #l-...) show done or in progress
+function marks(){
+  const r=$("reader");
+  for(const el of r.querySelectorAll("[data-id]")){
+    const ls=lessons.filter(l=>(l.map||[]).includes(el.dataset.id));
+    el.classList.toggle("built",ls.length>0&&ls.every(l=>stat(l)==="done"));
+  }
+  for(const a of r.querySelectorAll('.flow a[href^="#l-"]')){
+    const l=lessons.find(x=>"#"+x.key===a.getAttribute("href"));
+    a.classList.remove("st-done","st-doing");if(l&&stat(l)!=="todo")a.classList.add("st-"+stat(l));
+  }
+}
+
+function drawView(){
+  const m=maps[view],nx=nextLesson();
+  $("reader").innerHTML=`<p class="meta">${view==="project"?"Course map":"Part "+esc(m.part)+" map"}</p><h2 class="lt">${esc(m.title)}</h2>`
+    +(nx?`<div class="status"><button type="button" data-go="${esc(nx.key)}">Continue: ${esc(nx.id)} ${esc(nx.title)} →</button></div>`:"")
+    +`<div class="body wide">${m.html}</div>`;
+  marks();
+}
+
 function drawReader(){
+  if(view&&maps[view])return drawView();
   const l=current;if(!l)return;
   const i=lessons.indexOf(l),prev=lessons[i-1],next=lessons[i+1],st=stat(l);
   $("reader").innerHTML=`<p class="meta">Part ${esc(l.part)} · ${esc(l.partName)} · Lesson ${esc(l.id)}</p><h2 class="lt">${esc(l.title)}</h2>`
@@ -172,13 +246,14 @@ function drawReader(){
     b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(pre.innerText.replace(/Copy$/,"").trim());b.textContent="Copied"}catch(e){b.textContent="Select and copy"}setTimeout(()=>b.textContent="Copy",1600)});
     pre.appendChild(b);
   }
+  marks();
 }
 
 function render(){drawMap();drawList();drawFigures();drawReader()}
 
 function open(key,scroll){
-  const l=lessons.find(x=>x.key===key);if(!l)return;
-  current=l;render();
+  if(maps[key]){view=key;render()}
+  else{const l=lessons.find(x=>x.key===key);if(!l)return;view=null;current=l;render()}
   if(scroll){$("side").classList.remove("open");$("reader").scrollIntoView({behavior:"smooth",block:"start"})}
 }
 
@@ -198,11 +273,14 @@ const ro=new ResizeObserver(drawMap);ro.observe($("svg"));
 
 progress=loadLocal();
 fetch("course.json").then(r=>r.json()).then(data=>{
-  lessons=data.lessons;PARTS=data.parts||{};
-  LINES=data.lines.map(l=>[l.key,l.name,...l.parts]);for(const l of data.lines){COLORS[l.key]=l.color;LIST_COLORS[l.key]=l.listColor}
+  lessons=data.lessons;PARTS=data.parts||{};maps=data.maps||{};
+  LINES=data.lines.map(l=>[l.key,l.name,...l.parts]);
+  for(const l of data.lines){COLORS[l.key]=l.color;LIST_COLORS[l.key]=l.listColor;LINE_MAP[l.key]=l.map}
   document.title=data.title;$("ttl").textContent=data.title;$("sub").textContent=data.subtitle||"";
+  $("tour").hidden=!maps.project;
+  if(Object.values(LINE_MAP).some(k=>maps[k]))$("tapHint").textContent="Tap a station to open its lesson, a line name to open its map";
   const h=location.hash.slice(1);
-  current=lessons.find(l=>l.key===h)||nextLesson();render();
+  current=lessons.find(l=>l.key===h)||nextLesson();view=maps[h]?h:null;render();
 }).catch(()=>{$("reader").innerHTML='<p class="wait">The lessons could not load. Reload the page.</p>'});
 
 (async()=>{

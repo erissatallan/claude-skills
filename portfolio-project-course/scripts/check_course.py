@@ -1,4 +1,4 @@
-"""Consistency checks for a course built with this skill.
+"""Consistency checks for a course built with this skill (lessons in part*/, and maps/*.md for em dashes and names).
 
 Usage:
   python3 check_course.py <course-dir> [--map provider-map.json --link-regex REGEX] [--banned "A,B"] [--max-block 25]
@@ -39,10 +39,10 @@ def main():
         miss = [s[3:] for s in SECTIONS if s not in t]
         if miss:
             problems.append(f"{n}: missing sections {miss}")
-        if "—" in t:
+        if "\u2014" in t:
             problems.append(f"{n}: em dash")
         for b in banned:
-            # whole words only: a short name such as "Lua" must not match "evaluation"
+            # whole words only: a short name such as "Ada" must not match "adapter"
             if re.search(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", t, re.I):
                 problems.append(f"{n}: banned name '{b}'")
         # verified reference code (collapsed "??? solution" blocks, or a "## Solution" section) has no length limit
@@ -73,6 +73,15 @@ def main():
             for c, l in re.findall(rx, t):
                 if l not in mp.get(c, {}):
                     problems.append(f"{n}: link to unknown lesson {c}/{l}")
+    # maps (project and part views) are published too: same em dash and name rules
+    for f in sorted(glob.glob(str(Path(a.course_dir) / "maps" / "*.md"))):
+        t = Path(f).read_text()
+        n = "maps/" + Path(f).name
+        if "\u2014" in t:
+            problems.append(f"{n}: em dash")
+        for b in banned:
+            if re.search(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", t, re.I):
+                problems.append(f"{n}: banned name '{b}'")
     print(f"{len(files)} lesson files")
     for mp, rx in maps:
         found = set(re.findall(rx, alltext))
