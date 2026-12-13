@@ -63,7 +63,10 @@ def main():
                 elif seen_step and line.strip() and not line.startswith(" "):
                     problems.append(f"{n}: unindented text inside a numbered step (the list breaks; indent 4 spaces)")
                     break
-        for blk in re.findall(r"```[^\n]*\n(.*?)```", outside, re.S):
+        for lang, blk in re.findall(r"```([^\n]*)\n(.*?)```", outside, re.S):
+            # diagrams (```flow specs, ```figure SVG) are pictures, not code to type
+            if lang.strip() in ("flow", "figure", "lessons"):
+                continue
             if blk.count("\n") > a.max_block:
                 problems.append(f"{n}: code block over {a.max_block} lines outside a Solution section")
         for mp, rx in maps:

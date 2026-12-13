@@ -1,6 +1,7 @@
 """Fix Markdown list structure in lessons (Python-Markdown is strict).
 
-1. A list needs a blank line before it, or it renders as one run-on paragraph.
+1. A list needs a blank line before it, or it renders as one run-on paragraph (also a bullet list right
+   after a code fence), and a numbered step needs a blank line after the previous step's indented content.
 2. Content inside a numbered step ("N. **Title**") must be indented at least 4 spaces, or the list ends and
    the next step restarts at 1. Each block (a fenced code block, or a run of non-blank lines) whose first line
    is indented less than 4 is shifted as a whole; blocks already at 4 or more are left alone.
@@ -19,11 +20,28 @@ def indent(line: str) -> int:
 
 
 def blank_before_lists(lines: list[str]) -> list[str]:
-    out = []
+    out, fence = [], None
     for line in lines:
         prev = out[-1] if out else ""
-        if ITEM.match(line) and prev.strip() and not ITEM.match(prev) and not prev.startswith(" "):
-            out.append("")
+        st = line.lstrip()
+        if fence is None:
+            if ITEM.match(line) and prev.strip() and not ITEM.match(prev) and not prev.startswith(" "):
+                out.append("")
+            # a numbered step right after the previous step's indented content: without a blank line a loose
+            # list glues the two steps together (lesson 1.1, 13 Dec)
+            elif STEP.match(line) and prev.strip() and prev.startswith(" "):
+                out.append("")
+            # a bullet list glued to the line above (a "Specs:" line, a closing code fence) renders as one
+            # run-on paragraph: give it a blank line, unless the line above is itself a list item
+            elif (re.match(r"^( *)- ", line) and prev.strip() and indent(prev) == indent(line)
+                  and not re.match(r"^ *(- |\d+\. )", prev)):
+                out.append("")
+        if st.startswith("```"):
+            ticks = len(st) - len(st.lstrip("`"))
+            if fence is None:
+                fence = ticks
+            elif ticks >= fence and not st.strip("`").strip():
+                fence = None
         out.append(line)
     return out
 
