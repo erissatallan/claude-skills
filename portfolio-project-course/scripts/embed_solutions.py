@@ -92,10 +92,16 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
 
 def main() -> None:
     mapping = json.loads((HERE / "solutions.json").read_text())
+    # optional lesson filter: ids or prefixes, e.g. --only 4.5 4.6 or --only 4. (default: every mapped lesson)
+    only = sys.argv[sys.argv.index("--only") + 1:] if "--only" in sys.argv else []
     for lesson, paths in mapping.items():
+        if only and not any(lesson == o or lesson.startswith(o) for o in only):
+            continue
         md = next((HERE / f"part{lesson.split('.')[0]}").glob(f"{lesson}-*.md"))
-        md.write_text(embed(md, lesson, paths))
-        print(f"{lesson}: {len(paths)} files -> {md.name}")
+        old, new = md.read_text(), embed(md, lesson, paths)
+        if new != old:  # never rewrite a lesson that did not change: another session may be editing it
+            md.write_text(new)
+            print(f"{lesson}: {len(paths)} files -> {md.name}")
 
 
 if __name__ == "__main__":
