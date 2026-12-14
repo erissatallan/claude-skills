@@ -7,7 +7,9 @@ Placement: inside the numbered step given in the map (the step after which the f
 sit within that step. Files mapped to null go into a closing "## Solution" section before "## Checkpoint".
 Re-running removes the old blocks first, so it is safe to repeat. A file written across several steps can also
 show part of it earlier: key "path#part" with {"step": N, "until": "<line it stops before>"} or
-{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions).
+{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions). Extra keys:
+"drop": ["from pkg.later import x"] removes lines starting with that text (code from a later step), and
+"note": "skip the second branch until step 7" adds a short label to the block's title.
 """
 
 import json
@@ -34,9 +36,23 @@ def top_level_parts(text: str, names: list[str]) -> str:
     starts = [i for i, line in enumerate(lines) if re.match(r"(async\s+def|def|class)\s+\w", line)]
     # pull decorators and comment lines directly above a def/class into its chunk
     def head(i):
-        while i > 0 and (lines[i - 1].startswith("@") or lines[i - 1].startswith("#")):
-            i -= 1
-        return i
+        # walk up over decorators (one or several lines) and comments directly above the def or class
+        j = i
+        while j > 0:
+            prev = lines[j - 1]
+            if prev.startswith(("@", "#")):
+                j -= 1
+                continue
+            if prev.startswith((" ", "\t", ")", "]")) and prev.strip():
+                # a continuation line: keep it only if it belongs to a decorator that starts higher up
+                k = j - 1
+                while k > 0 and lines[k].startswith((" ", "\t", ")", "]")) and lines[k].strip():
+                    k -= 1
+                if lines[k].startswith("@"):
+                    j = k
+                    continue
+            break
+        return j
     chunks = [(head(i), re.match(r"(?:async\s+def|def|class)\s+(\w+)", lines[i]).group(1)) for i in starts]
     bounds = [c[0] for c in chunks] + [len(lines)]
     out = lines[:bounds[0]]
@@ -51,7 +67,8 @@ def top_level_parts(text: str, names: list[str]) -> str:
     return "\n".join(out).rstrip("\n")
 
 
-def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None) -> list[str]:
+def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None,
+          drop: list[str] | None = None, note: str | None = None) -> list[str]:
     pad = " " * indent
     lang = LANG.get(Path(path).suffix, "text")
     text = git("show", f"{tag}:{path}").rstrip("\n")
@@ -66,6 +83,13 @@ def block(tag: str, path: str, indent: int, until: str | None = None, only: list
     if only:  # only some top-level defs and classes, written in an earlier step than the rest of the file
         text = top_level_parts(text, only)
         title = f"{path} (part: {', '.join(only)})"
+    if drop:  # lines that refer to code the learner writes in a later step (an import, a constant)
+        kept = [line for line in text.split("\n") if not any(line.strip().startswith(d) for d in drop)]
+        if len(kept) == len(text.split("\n")):
+            raise ValueError(f"{path} at {tag}: no line starts with any of {drop}")
+        text = "\n".join(kept)
+    if note:
+        title = f"{title[:-1]}; {note})" if title.endswith(")") else f"{title} ({note})"
     fence = "````" if "```" in text else "```"  # a file with its own code fences (a README) needs a longer fence
     body = [(pad + "    " + line) if line else "" for line in text.splitlines()]
     return ["", f'{pad}??? solution "{title}"', f"{pad}    {fence}{lang}", *body, f"{pad}    {fence}", ""]
@@ -112,11 +136,13 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
         step, ref = (spec.get("step"), spec.get("ref", tag)) if isinstance(spec, dict) else (spec, tag)
         until = spec.get("until") if isinstance(spec, dict) else None
         only = spec.get("only") if isinstance(spec, dict) else None
+        drop = spec.get("drop") if isinstance(spec, dict) else None
+        note = spec.get("note") if isinstance(spec, dict) else None
         st = by_number.get(step) if isinstance(step, int) else None
         if st is None:
             leftovers.append(p)
         else:
-            inserts.setdefault(st[1], []).extend(block(ref, p, st[2], until, only))
+            inserts.setdefault(st[1], []).extend(block(ref, p, st[2], until, only, drop, note))
     for key in sorted(inserts, reverse=True):
         at = key
         while at > 0 and not lines[at - 1].strip():
