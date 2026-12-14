@@ -21,7 +21,9 @@ from pathlib import Path
 HERE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
 REF = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else HERE.parent / "reference"
 LANG = {".py": "python", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml", ".sql": "sql", ".sh": "bash",
-        ".html": "html", ".j2": "html", ".json": "json", ".md": "markdown", ".csv": "text", ".plist": "xml"}
+        ".html": "html", ".ts": "typescript", ".tsx": "tsx", ".js": "javascript", ".jsx": "jsx", ".css": "css",
+        ".tf": "hcl", ".hcl": "hcl", ".ini": "ini", ".conf": "nginx", ".dockerfile": "dockerfile", ".j2": "html", ".json": "json", ".md": "markdown", ".csv": "text", ".plist": "xml"}
+NAMES = {"Dockerfile": "dockerfile", "Makefile": "makefile", ".env.example": "ini"}  # files with no telling suffix
 STEP = re.compile(r"^(?:(\d+)\.\s|\*\*(\d+)\.)")
 
 
@@ -70,7 +72,7 @@ def top_level_parts(text: str, names: list[str]) -> str:
 def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None,
           drop: list[str] | None = None, note: str | None = None) -> list[str]:
     pad = " " * indent
-    lang = LANG.get(Path(path).suffix, "text")
+    lang = NAMES.get(Path(path).name) or LANG.get(Path(path).suffix, "text")
     text = git("show", f"{tag}:{path}").rstrip("\n")
     title = path
     if until:  # only the first part of the file, written in an earlier step than the rest
