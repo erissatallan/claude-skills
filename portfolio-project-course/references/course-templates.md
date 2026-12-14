@@ -160,7 +160,15 @@ Never paste unrun code.
 4. Run `python3 scripts/normalize_lists.py <course-dir>` then
    `python3 scripts/embed_solutions.py <course-dir> <reference-repo>`. The embed script places one collapsed
    `??? solution "<path>"` block inside each mapped step, indented 4 spaces; re-running replaces old blocks.
-5. The build needs `pymdownx.details` (in `build_course.py`); the page styles `details.solution`;
+5. A file built across several steps must also show its part in the earlier steps, or the learner writes one
+   class in step 4 with no solution until step 9. Map extra keys `"path#part": {"step": N, "only": [names]}` (or
+   `"until"`), with `"drop"` for lines that import later code and a short `"note"` where a clean split is not
+   possible. Then run `python3 scripts/trace_steps.py <course-dir> <reference-repo>`: it rebuilds the learner's
+   code at every step and lists every import or name needed before any step has asked for it. Read each finding
+   against the step text: either the text never tells the learner to write that code yet (add one sentence and a
+   block), or a block shows a later version (split it or label it). A heuristic over step titles is not enough:
+   code named only in the spec is exactly what it misses.
+6. The build needs `pymdownx.details` (in `build_course.py`); the page styles `details.solution`;
    `check_course.py` exempts solution blocks from the code-block length limit and flags unindented text inside a
    numbered step.
 
