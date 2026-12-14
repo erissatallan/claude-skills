@@ -7,7 +7,8 @@ Placement: inside the numbered step given in the map (the step after which the f
 sit within that step. Files mapped to null go into a closing "## Solution" section before "## Checkpoint".
 Re-running removes the old blocks first, so it is safe to repeat. A file written across several steps can also
 show part of it earlier: key "path#part" with {"step": N, "until": "<line it stops before>"} or
-{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions). Extra keys:
+{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions; header imports the
+selected code does not use are dropped, so the part never imports what a later step writes). Extra keys:
 "drop": ["from pkg.later import x"] removes lines starting with that text (code from a later step), and
 "note": "skip the second branch until step 7" adds a short label to the block's title.
 """
@@ -66,7 +67,39 @@ def top_level_parts(text: str, names: list[str]) -> str:
     missing = set(names) - found
     if missing:
         raise ValueError(f"no top-level def or class named {sorted(missing)}")
-    return "\n".join(out).rstrip("\n")
+    return prune_imports("\n".join(out).rstrip("\n"))
+
+
+def prune_imports(text: str) -> str:
+    """Drop header imports that the kept code does not use, so a partial block never imports a module or name
+    that a later step writes (copying it would fail with ImportError). Non-Python text is returned unchanged."""
+    import ast
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text
+    used = set()
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name):
+                used.add(sub.id)
+            elif isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                used.update(re.findall(r"[A-Za-z_]\w*", sub.value))  # names in string annotations
+    lines = text.split("\n")
+    for node in reversed([n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]):
+        if isinstance(node, ast.ImportFrom) and node.module == "__future__":
+            continue
+        keep = [a for a in node.names if (a.asname or a.name.split(".")[0]) in used]
+        if len(keep) == len(node.names):
+            continue
+        new = []
+        if keep:
+            node.names = keep
+            new = [ast.unparse(node)]
+        lines[node.lineno - 1:node.end_lineno] = new
+    return re.sub(r"\n{4,}", "\n\n\n", "\n".join(lines))
 
 
 def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None,
