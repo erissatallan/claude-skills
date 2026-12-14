@@ -31,6 +31,9 @@ def blank_before_lists(lines: list[str]) -> list[str]:
             # list glues the two steps together (lesson 1.1, 13 Dec)
             elif STEP.match(line) and prev.strip() and prev.startswith(" "):
                 out.append("")
+            # a bold step header ("**8. Title.**" at column 0) glued to the previous paragraph renders inside it
+            elif re.match(r"^\*\*\d+\. ", line) and prev.strip():
+                out.append("")
             # a bullet list glued to the line above (a "Specs:" line, a closing code fence) renders as one
             # run-on paragraph: give it a blank line, unless the line above is itself a list item
             elif (re.match(r"^( *)- ", line) and prev.strip() and indent(prev) == indent(line)

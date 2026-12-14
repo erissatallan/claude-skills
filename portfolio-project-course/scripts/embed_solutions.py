@@ -103,6 +103,8 @@ def strip_old(lines: list[str]) -> list[str]:
             if not line.strip() or len(line) - len(line.lstrip()) > skip_indent:
                 continue
             skip_indent = None
+            if out and out[-1].strip():  # keep one blank line where the removed block was (a "**8." step header
+                out.append("")           # glued to the previous paragraph renders inside it)
         if line.lstrip().startswith('??? solution "'):
             skip_indent = len(line) - len(line.lstrip())
             while out and not out[-1].strip():

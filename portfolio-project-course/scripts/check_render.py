@@ -55,6 +55,8 @@ def main():
             problems.append(f"{steps} numbered steps but {p.top} list items (steps merged or split)")
         if re.search(r"<p>- |\n- <code>", l["html"]):
             problems.append("run-on bullet list (missing blank line before a list)")
+        if re.search(r"[^>\s]\s*\n<strong>\d+\. ", l["html"]):
+            problems.append("a bold step header glued to the previous paragraph")
         if "FIGTOKEN" in l["html"] or "???" in l["html"]:
             problems.append("leftover placeholder or ??? marker")
         print(l["id"], "OK" if not problems else "; ".join(problems))
