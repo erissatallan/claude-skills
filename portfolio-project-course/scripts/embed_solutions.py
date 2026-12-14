@@ -120,8 +120,7 @@ def block(tag: str, path: str, indent: int, until: str | None = None, only: list
         title = f"{path} (part: {', '.join(only)})"
     if drop:  # lines that refer to code the learner writes in a later step (an import, a constant)
         kept = [line for line in text.split("\n") if not any(line.strip().startswith(d) for d in drop)]
-        if len(kept) == len(text.split("\n")):
-            raise ValueError(f"{path} at {tag}: no line starts with any of {drop}")
+        # nothing left to drop is fine: import pruning may already have removed the line
         text = "\n".join(kept)
     if note:
         title = f"{title[:-1]}; {note})" if title.endswith(")") else f"{title} ({note})"
