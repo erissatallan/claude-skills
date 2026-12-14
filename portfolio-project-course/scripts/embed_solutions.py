@@ -5,7 +5,9 @@ Map: <course-dir>/solutions.json  {"1.1": {"src/pkg/geometry.py": 3, ...}, ...} 
 Each file is shown as it is at git tag lesson-<id> in the reference repo.
 Placement: inside the numbered step given in the map (the step after which the file is complete), indented to
 sit within that step. Files mapped to null go into a closing "## Solution" section before "## Checkpoint".
-Re-running removes the old blocks first, so it is safe to repeat.
+Re-running removes the old blocks first, so it is safe to repeat. A file written across several steps can also
+show part of it earlier: key "path#part" with {"step": N, "until": "<line it stops before>"} or
+{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions).
 """
 
 import json
@@ -25,13 +27,48 @@ def git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(REF), *args], check=True, capture_output=True, text=True).stdout
 
 
-def block(tag: str, path: str, indent: int) -> list[str]:
+def top_level_parts(text: str, names: list[str]) -> str:
+    """The file's header (docstring, imports, constants before the first def or class) plus the named top-level
+    defs and classes, with their decorators and leading comments, in file order."""
+    lines = text.split("\n")
+    starts = [i for i, line in enumerate(lines) if re.match(r"(async\s+def|def|class)\s+\w", line)]
+    # pull decorators and comment lines directly above a def/class into its chunk
+    def head(i):
+        while i > 0 and (lines[i - 1].startswith("@") or lines[i - 1].startswith("#")):
+            i -= 1
+        return i
+    chunks = [(head(i), re.match(r"(?:async\s+def|def|class)\s+(\w+)", lines[i]).group(1)) for i in starts]
+    bounds = [c[0] for c in chunks] + [len(lines)]
+    out = lines[:bounds[0]]
+    found = set()
+    for (a, name), b in zip(chunks, bounds[1:]):
+        if name in names:
+            out += lines[a:b]
+            found.add(name)
+    missing = set(names) - found
+    if missing:
+        raise ValueError(f"no top-level def or class named {sorted(missing)}")
+    return "\n".join(out).rstrip("\n")
+
+
+def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None) -> list[str]:
     pad = " " * indent
     lang = LANG.get(Path(path).suffix, "text")
     text = git("show", f"{tag}:{path}").rstrip("\n")
-    body = [(pad + "    " + line) if line else "" for line in text.splitlines()]
+    title = path
+    if until:  # only the first part of the file, written in an earlier step than the rest
+        lines = text.split("\n")
+        cut = next((i for i, line in enumerate(lines) if line.startswith(until)), None)
+        if cut is None:
+            raise ValueError(f"{path} at {tag}: no line starts with {until!r}")
+        text = "\n".join(lines[:cut]).rstrip("\n")
+        title = f"{path} (first part, up to {until.strip()})"
+    if only:  # only some top-level defs and classes, written in an earlier step than the rest of the file
+        text = top_level_parts(text, only)
+        title = f"{path} (part: {', '.join(only)})"
     fence = "````" if "```" in text else "```"  # a file with its own code fences (a README) needs a longer fence
-    return ["", f'{pad}??? solution "{path}"', f"{pad}    {fence}{lang}", *body, f"{pad}    {fence}", ""]
+    body = [(pad + "    " + line) if line else "" for line in text.splitlines()]
+    return ["", f'{pad}??? solution "{title}"', f"{pad}    {fence}{lang}", *body, f"{pad}    {fence}", ""]
 
 
 def strip_old(lines: list[str]) -> list[str]:
@@ -67,14 +104,19 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
         a[1] = b[0]
     by_number = {int(lines[st[0]].split(".")[0].strip("*")): st for st in steps}
     inserts, leftovers = {}, []
-    for p, spec in paths.items():
-        # spec is a step number, or {"step": N, "ref": "<commit>"} to show a later fix of the same file
+    for key, spec in paths.items():
+        # spec is a step number, or {"step": N, "ref": "<commit>"} to show a later fix of the same file, or
+        # {"step": N, "until": "class Next"} under a key "path#part" to show only the file's first part in an
+        # earlier step (a file built across several steps: the full file still goes in its last step)
+        p = key.split("#", 1)[0]
         step, ref = (spec.get("step"), spec.get("ref", tag)) if isinstance(spec, dict) else (spec, tag)
+        until = spec.get("until") if isinstance(spec, dict) else None
+        only = spec.get("only") if isinstance(spec, dict) else None
         st = by_number.get(step) if isinstance(step, int) else None
         if st is None:
             leftovers.append(p)
         else:
-            inserts.setdefault(st[1], []).extend(block(ref, p, st[2]))
+            inserts.setdefault(st[1], []).extend(block(ref, p, st[2], until, only))
     for key in sorted(inserts, reverse=True):
         at = key
         while at > 0 and not lines[at - 1].strip():
