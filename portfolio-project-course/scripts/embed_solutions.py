@@ -8,7 +8,7 @@ sit within that step. Files mapped to null go into a closing "## Solution" secti
 Re-running removes the old blocks first, so it is safe to repeat. A file written across several steps can also
 show part of it earlier: key "path#part" with {"step": N, "until": "<line it stops before>"} or
 {"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions; header imports the
-selected code does not use are dropped, so the part never imports what a later step writes). Extra keys:
+selected code does not use are dropped, in "until" parts too, so a part never imports what a later step writes). Extra keys:
 "drop": ["from pkg.later import x"] removes lines starting with that text (code from a later step), and
 "note": "skip the second branch until step 7" adds a short label to the block's title.
 """
@@ -113,7 +113,7 @@ def block(tag: str, path: str, indent: int, until: str | None = None, only: list
         cut = next((i for i, line in enumerate(lines) if line.startswith(until)), None)
         if cut is None:
             raise ValueError(f"{path} at {tag}: no line starts with {until!r}")
-        text = "\n".join(lines[:cut]).rstrip("\n")
+        text = prune_imports("\n".join(lines[:cut]).rstrip("\n"))
         title = f"{path} (first part, up to {until.strip()})"
     if only:  # only some top-level defs and classes, written in an earlier step than the rest of the file
         text = top_level_parts(text, only)
