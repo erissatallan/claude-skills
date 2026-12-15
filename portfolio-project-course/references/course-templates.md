@@ -85,6 +85,9 @@ method and its rules are in `references/maps-and-plain-words.md`. `check_course.
 - No accounts, no large downloads, no git. Write only assigned files. Return files written and
   anything unverified.
 - The core writer owns shared interfaces and messages the other writers; others align to it.
+- A "Settled by Part N" section per finished writer, newest first in authority: the names, ports, env vars,
+  schemas, pins and decisions that writer had to fix. The next writer reads them all; the lead adds each one
+  from the writer's report and greps every lesson for any name it changed.
 
 ## Alignment
 After the core part lands, send every other writer the contract (package, CLI, config files, database
@@ -143,6 +146,30 @@ Run it a part or two ahead of the user, so they keep working while later parts a
    source-of-truth list before the next wave.
 Expect lessons to roughly double in length; that is the cost of commands the user can follow.
 
+## When writers cannot run everything: the live-run backlog
+Check the learner's environment before spawning writers (for example `docker version` answers with a Server
+section, the CLIs the course uses exist), because writers verify by running. If something is blocked, keep
+writing and verify what can run offline, then run the rest in a verification pass once it is unblocked.
+- Offline kit that worked: Postgres with pgvector from the `pgserver` package in a throwaway env; `httpx.MockTransport`
+  for HTTP clients; an in-memory MCP client; a local OpenAI-compatible stub for self-hosted models; the model
+  library's test models instead of paid calls; `docker compose config` (no engine needed); standalone binaries in
+  scratch for `caddy adapt`, `actionlint`, `shellcheck`, `hadolint`; `terraform init -backend=false` plus
+  `validate` and `fmt -check` with the real provider downloaded to scratch.
+- Writers mark every step they could not run "(unverified: <what it needs>)" and append it, by lesson id, to
+  `<course-dir>/LIVE_RUN_BACKLOG.md`. Steps only the learner can run (their cloud account, a remote server, an
+  app console) get their own backlog section per system and stay marked in the lesson.
+- The verification pass has its own short brief (`VERIFY_BRIEF.md`): run each lesson as the learner would, in a
+  worktree at the previous lesson's tag; fix lessons and reference code (fix tags as above); record what was
+  measured with the hardware and date ("measured on <machine>, <date>: <value>", never as a result to claim);
+  remove verified items from the backlog. One verifier per part, in order: fixes ripple forward, and one heavy
+  local stack at a time is all a laptop's container VM holds (Docker Desktop defaults to half the RAM, capped at
+  8 GB).
+- Background writers die with the session that spawned them (a restart or a network drop). Before replacing
+  one, run `git status` in the reference repo and tell the new writer to keep, finish or discard the
+  uncommitted work it finds; never reset tags.
+- When a later lesson changes something an earlier lesson promised (a pass mark, a port, a deliverable), update
+  the promising lesson too, especially a scope or contract document: the learner's client would read that one.
+
 ## Reference solutions (when the user asks to see the code)
 Some users want each lesson's code available but hidden until they expand it, next to the step that writes it.
 Never paste unrun code.
@@ -152,11 +179,19 @@ Never paste unrun code.
 2. For each lesson in order: write the files the lesson specifies, run the lesson's tests and every checkpoint
    command, then commit and tag `lesson-<id>`. Later lessons grow earlier files, so a lesson shows each file as it
    is at its own tag. Lessons build on each other: do them in order (one writer per part, sequential).
+   Optional lessons that are independent of each other can run in parallel: each on its own branch `opt/<id>`
+   cut from the last core tag, worked in a git worktree in the writer's scratch folder. With writers in parallel,
+   nobody checks out branches in the shared working tree, and each re-reads `solutions.json` right before merging
+   its entries.
 3. Map each lesson's files to the step that completes them in `<course-dir>/solutions.json`
    (`{"1.4": {"src/pkg/tracking.py": 3, "tests/test_tracking.py": 4}}`; `null` puts a file in a closing Solution
    section). Choose step numbers by hand: matching file or class names automatically puts blocks in wrong steps.
    If a later lesson fixes a bug in an earlier lesson's file, don't rewrite the reference history: map the earlier
    entry as `{"step": N, "ref": "<fix commit>"}` so that lesson shows the corrected file.
+   Make that fix commit on a side branch cut from the earlier lesson's own tag (a git worktree, then re-apply or
+   cherry-pick the fix) and tag it `fix-<lesson>-<topic>`: a fix committed on top of `main` also carries every
+   later lesson's changes to that file, so the earlier block would show future code. Apply the same fix to every
+   lesson that shows the file, and to `main` for the lessons still to come.
 4. Run `python3 scripts/normalize_lists.py <course-dir>` then
    `python3 scripts/embed_solutions.py <course-dir> <reference-repo>`. The embed script places one collapsed
    `??? solution "<path>"` block inside each mapped step, indented 4 spaces; re-running replaces old blocks.
