@@ -175,8 +175,8 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
         drop = spec.get("drop") if isinstance(spec, dict) else None
         note = spec.get("note") if isinstance(spec, dict) else None
         st = by_number.get(step) if isinstance(step, int) else None
-        if st is None:
-            leftovers.append(p)
+        if st is None:  # no step (null): the closing Solution section, still honouring ref and the part options
+            leftovers.append((p, ref, until, only, drop, note))
         else:
             inserts.setdefault(st[1], []).extend(block(ref, p, st[2], until, only, drop, note))
     for key in sorted(inserts, reverse=True):
@@ -188,8 +188,8 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
     if leftovers:
         date = git("log", "-1", "--format=%cs", tag).strip()
         sec = ["## Solution", f"Reference versions at the end of this lesson; they passed its tests on {date}."]
-        for p in leftovers:
-            sec += block(tag, p, 0)
+        for p, ref, until, only, drop, note in leftovers:
+            sec += block(ref, p, 0, until, only, drop, note)
         text = text.replace("## Checkpoint", "\n".join(sec).rstrip() + "\n\n## Checkpoint", 1)
     return text
 
