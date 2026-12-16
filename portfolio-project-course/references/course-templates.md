@@ -44,7 +44,10 @@ One ```flow block (5 to 9 boxes, AI boxes marked, failure edges shown) with a ca
 Exact lesson links, one line each on what to take for THIS build and what to skip.
 
 ## What you will build
-Files, functions, commands, inputs and outputs, data shapes. Specs, not solutions.
+Files, functions, commands, inputs and outputs, data shapes. Specs, not solutions. Every function, class
+and file named here must also be named in the step that first needs it ("then add `open_source` ... ; `cmd_run`
+imports it"). A name that only the spec lists is how a learner runs a command mid-lesson and gets an
+ImportError; `scripts/trace_steps.py` finds these once the reference solutions exist.
 
 ## Steps
 Numbered, plain-English build order and the decisions to make. Every command the user runs
@@ -56,7 +59,9 @@ under the steps whose mechanism is hard to picture, a ```flow or ```figure diagr
 At most 3 lines each; API names and shapes only, verified against current docs. Never a solution.
 
 ## Checkpoint
-Commands to run, the exact observable result, an acceptance checklist.
+Commands to run, the exact observable result, an acceptance checklist. A command that opens a file for the
+learner to look at names a player that works on their OS: on macOS, QuickTime shows OpenCV `VideoWriter` files
+(`mp4v`) as solid green, so play them with `ffplay -autoexit <file>` or encode H.264 with ffmpeg first.
 
 ## Common traps
 3 to 6 bullets.
@@ -65,7 +70,10 @@ Commands to run, the exact observable result, an acceptance checklist.
 2 or 3 questions and what a good answer covers.
 
 ## Commit
-Suggested commit message and the line to add to NOTES.md.
+Suggested commit message and the line to add to NOTES.md. When a step asks the learner to record measured
+numbers, show one sample output line with a short table saying what each field means and which ones to copy,
+and give the NOTES line one slot per measurement actually requested (two runs at two resolutions need two
+fps slots, not one). Learners who cannot tell which number goes where stop there.
 
 ## Stretch (optional)
 ```
@@ -111,12 +119,22 @@ lines and citation coverage per course. Grep for commands used in one part but n
    `publish_files` (`index.html`, `course.json`), then `declare_capabilities` with
    `{"db": {"rules": [{"path": "progress", "read": "view", "write": "owner"}]}, "user": {}}`.
    Republish only `course.json` after lesson edits.
-3. Progress lives in db docs `progress/l-<part>-<n>` as `{status, at}`; read it later with `db_list`.
+3. Progress lives in db docs `progress/l-<part>-<n>` as `{status, at}`; read it later with `db_list`. When
+   the learner says they started or finished a lesson, write it for them (`db_list` first: an existing doc
+   needs `ifVersion`), and mark earlier lessons done if they skipped marking them.
 4. Test with `python3 -m http.server` in `site/`: browser automation cannot click or scroll inside the
    sandboxed artifact frame, so a local copy is where interaction is checked.
 5. If a publish is refused because the page is shared with an outside guest, stop and ask the user
    (it is often their own second account); do not work around it.
 6. Save a memory pointer: URL, slug, rebuild command, where progress lives.
+7. Before every republish, compare the new build with what is live (keep a copy of the last published file, or
+   fetch it with the artifact tools): list the lessons that changed and check that the words outside solution
+   blocks changed only where you meant them to (another session may have edited lessons too). After
+   publishing, compare the served files' sha256 with your local files.
+8. When the learner reports an error, read their repo read-only first (file contents, timestamps; never print
+   `.env` values), tell them the fix with one-line explanations, then fix the lesson and look for the same
+   pattern everywhere else: `scripts/trace_steps.py` for code needed early, a grep for commands (one bad
+   `open video.mp4` usually has a twin in a later part). Republish and say what changed and where.
 
 ## Browser gotchas
 - Several Chrome profiles may be connected with generic names; use `switch_browser` so the user
