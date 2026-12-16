@@ -1,0 +1,71 @@
+---
+name: claude-transcript-backup
+description: Backs up Claude Code conversation transcripts (~/.claude/projects and related session files) to a private GitHub repo on a schedule, so sessions can be resumed on another machine, and writes the restore guide a Claude session on that other machine follows. Covers finding only the user's own transcripts on a shared machine, keeping credentials and caches out, scanning for leaked secrets, choosing cron, a systemd user timer or launchd, GitHub's 50/100 MB file limits with alerts, Claude Code's 30-day transcript cleanup, and how --resume finds a session by folder. Use it when someone wants to back up, sync, archive, version or move their Claude Code sessions or conversations, push ~/.claude to git, resume a session on another computer, or set up a scheduled job for that, even if they never say "transcript".
+---
+
+# Back up Claude Code transcripts to git, on a schedule
+
+Goal: every few hours, commit the user's Claude Code conversations to a **private** repo, so any session can be resumed
+on another machine. Ask the user for the repo URL (they create it, private) and the interval (6 h is a good default).
+
+## Ground rules
+- **Credentials never go in the repo.** On Linux the login token is `~/.claude/.credentials.json`. Use a whitelist
+  `.gitignore`, never a blacklist, so new files Claude Code adds later stay out by default.
+- **Look before you push.** Transcripts contain everything a session saw, including secrets that were printed. Scan
+  before the first push (step 3). Never print a secret while scanning.
+- **Only the user's own data.** On a shared machine, back up only the user's own config folder; never read other users' homes.
+- **Ask, don't assume** about anything that may belong to an employer or client (skills, plugins, memory with client
+  names). The repo owner and visibility are the user's call; record their answer.
+
+## Steps
+1. **Find the data.** Default config folder is `~/.claude` (or `$CLAUDE_CONFIG_DIR`). Conversations are:
+   `projects/<encoded-folder>/<session-id>.jsonl` plus `projects/<encoded-folder>/<session-id>/` (subagents, tool
+   results) and `projects/<encoded-folder>/memory/`. Worth keeping too: `history.jsonl` (prompt history), `plans/`,
+   `file-history/` (snapshots for /rewind), `paste-cache/` (large pastes). Report sizes (`du -sh`) and the largest files.
+   On a shared machine run `ls -ld /home/*` and say plainly whether anything outside the user's home is theirs.
+2. **Check for an existing repo.** `git -C ~/.claude remote -v; git -C ~/.claude ls-files | cut -d/ -f1 | sort | uniq -c`.
+   If one exists, check whether `.credentials.json` is in its pushed history (`git log --all -- .credentials.json`).
+   If it is: tell the user to log out and in again (`/logout`, `/login`) to revoke the token; rewriting history is then
+   optional. Reusing the existing repo is fine once the whitelist below is in place.
+3. **Scan for secrets without printing them.** For each secret file the user keeps (e.g. a `.secrets/` folder), test
+   whether its value appears in transcripts:
+   `v=$(head -c 200 FILE | tr -d '\n'); grep -rlF -- "$v" projects history.jsonl paste-cache | wc -l`.
+   Also grep for common shapes (`sk-ant-`, `ghp_`, `github_pat_`, `AKIA`, `BEGIN .* PRIVATE KEY`); your own command
+   line will match in the current session's transcript, so ignore that hit. Report counts; the user rotates what leaked.
+4. **Whitelist `.gitignore`** in `~/.claude` (template in `assets/gitignore`). Then untrack everything else without
+   deleting it: `git rm -r --cached <paths>`; commit; push. Ask before including `skills/` or `plugins/`.
+5. **Install the job script** `scripts/claude-backup.sh` to `~/.local/bin/` (chmod 700). It stages the whitelist,
+   commits only when something changed, pushes, and guards file size: above 50 MB it opens a GitHub issue on the repo
+   once per file (needs `gh` logged in as an account that can open issues there); above 95 MB it leaves the file out
+   of the commit so the rest still pushes (GitHub rejects files over 100 MB). Run it once by hand, then through the
+   scheduler, and read the log.
+6. **Schedule it** (pick what the machine has; check with `which crontab`, `systemctl --user is-system-running`):
+   - Linux with systemd: user timer, units in `assets/`. `systemctl --user daemon-reload && systemctl --user enable --now claude-backup.timer`.
+     Then `loginctl enable-linger $USER` so it runs while logged out and after reboots (a user can often do this for
+     their own account; if refused, the admin runs it once). `Persistent=true` catches up missed runs.
+   - cron: `0 */6 * * * $HOME/.local/bin/claude-backup.sh >> $HOME/.local/state/claude-backup.log 2>&1`.
+   - macOS: a launchd agent, `assets/com.user.claude-backup.plist` in `~/Library/LaunchAgents/`, then
+     `launchctl load ~/Library/LaunchAgents/com.user.claude-backup.plist`.
+   The script runs with a bare environment: use full paths, and make sure the SSH key works without an agent prompt
+   (`ssh -T git@github.com` from a non-interactive shell).
+7. **Stop Claude Code deleting old transcripts.** It removes local transcripts older than `cleanupPeriodDays`
+   (default 30) from `~/.claude/projects`. Set `"cleanupPeriodDays": 36500` in `~/.claude/settings.json` (ask first).
+   Deleted ones remain in git history: `git log --diff-filter=D --name-only -- projects`.
+8. **Write `RESTORE.md`** at the repo root from `assets/RESTORE.md`, filling in the source machine name and paths, and
+   whitelist it. It is addressed to a Claude session on the new machine, so it must stand alone.
+
+## Size: plain git or LFS
+Transcripts only grow by appending, and git stores appended lines as small deltas, so plain git is cheap. Git LFS
+stores a full copy of a file on every change: a 50 MB transcript pushed 4 times a day uses about 200 MB of LFS quota
+a day. Prefer plain git and keep each transcript under 100 MB by handing a long session off to a fresh one. If a file
+must exceed it, split the backup copy into fixed parts (`split -b 40m`), which `cat` joins byte-identically.
+
+## How resume works (put this in RESTORE.md)
+`claude --resume <id>` looks in `~/.claude/projects/<encoded cwd>/`, where the encoded name is the launch folder with
+every character that is not a letter or digit replaced by `-` (`/home/a/proj` → `-home-a-proj`). On a new machine,
+copy `<id>.jsonl` (and its `<id>/` folder) under the encoded name of the local folder you will launch from, then run
+`claude --resume <id>` there. Never run one session on two machines at once; their histories diverge.
+
+## Report to the user
+What is backed up and what is excluded, the secret-scan counts, the schedule and next run time, the log path, the
+alert rule, linger status, the cleanup setting, and any file already over 50 MB.

@@ -1,0 +1,11 @@
+# Back up Claude Code conversations only. Everything not listed below stays local (credentials, caches, plugins).
+/*
+!/.gitignore
+!/RESTORE.md
+!/projects/
+!/history.jsonl
+!/plans/
+!/file-history/
+!/paste-cache/
+# Uncomment only after asking the user (may hold employer or third-party content):
+# !/skills/

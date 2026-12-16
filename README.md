@@ -5,10 +5,12 @@ Personal skills for Claude Code and Claude.ai.
 | Skill | What it does |
 |---|---|
 | [portfolio-project-course](portfolio-project-course/SKILL.md) | Researches and designs a few portfolio projects that prove competence in a target area, verifies every tool, licence and price online, then turns them into a self-paced course with a progress-tracking page. |
+| [claude-transcript-backup](claude-transcript-backup/SKILL.md) | Backs up Claude Code conversation transcripts to a private GitHub repo on a schedule (systemd timer, cron or launchd), keeps credentials out, alerts on files near GitHub's size limit, and writes a restore guide so a Claude session on another machine can resume them. |
 
 ## Install (Claude Code)
 
 ```bash
 git clone git@github.com:erissatallan/claude-skills.git ~/claude-skills     # get the repo
-ln -s ~/claude-skills/portfolio-project-course ~/.claude/skills/            # make the skill visible to Claude Code
+ln -s ~/claude-skills/portfolio-project-course ~/.claude/skills/            # make a skill visible to Claude Code
+ln -s ~/claude-skills/claude-transcript-backup ~/.claude/skills/
 ```

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.user.claude-backup</string>
+  <!-- Replace USER with the account name; launchd does not expand ~ or $HOME. -->
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>-c</string>
+    <string>mkdir -p /Users/USER/.local/state; /Users/USER/.local/bin/claude-backup.sh >> /Users/USER/.local/state/claude-backup.log 2>&amp;1</string></array>
+  <key>StartInterval</key><integer>21600</integer>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
