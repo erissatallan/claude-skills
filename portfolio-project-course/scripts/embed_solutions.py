@@ -35,11 +35,13 @@ def git(*args: str) -> str:
 
 
 def top_level_parts(text: str, names: list[str]) -> str:
-    """The file's header (docstring, imports, constants before the first def or class) plus the named top-level
-    defs and classes, with their decorators and leading comments, in file order."""
+    """The named top-level defs and classes (with their decorators and leading comments), plus every other top-level
+    statement (docstring, imports, constants anywhere in the file), in file order; then constants and imports the
+    kept code does not use are dropped. A name in `names` may also be a constant to keep (one another file imports).
+    The `if __name__ == "__main__"` stanza stays only when `main` is kept."""
+    import ast
     lines = text.split("\n")
-    starts = [i for i, line in enumerate(lines) if re.match(r"(async\s+def|def|class)\s+\w", line)]
-    # pull decorators and comment lines directly above a def/class into its chunk
+    tree = ast.parse(text)
     def head(i):
         # walk up over decorators (one or several lines) and comments directly above the def or class
         j = i
@@ -58,21 +60,38 @@ def top_level_parts(text: str, names: list[str]) -> str:
                     continue
             break
         return j
-    chunks = [(head(i), re.match(r"(?:async\s+def|def|class)\s+(\w+)", lines[i]).group(1)) for i in starts]
-    bounds = [c[0] for c in chunks] + [len(lines)]
-    out = lines[:bounds[0]]
+    keep = [False] * len(lines)
+    in_def = [False] * len(lines)
     found = set()
-    for (a, name), b in zip(chunks, bounds[1:]):
-        if name in names:
-            out += lines[a:b]
-            found.add(name)
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            first = min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1
+            a, b = head(first), node.end_lineno
+            for k in range(a, b):
+                in_def[k] = True
+            if node.name in names:
+                found.add(node.name)
+                for k in range(a, b):
+                    keep[k] = True
+        elif (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+              and isinstance(node.test.left, ast.Name) and node.test.left.id == "__name__"):
+            for k in range(node.lineno - 1, node.end_lineno):
+                in_def[k] = "main" not in names  # treated like a def chunk: out unless main is kept
+                keep[k] = "main" in names
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            ts = node.targets if isinstance(node, ast.Assign) else [node.target]
+            found |= {n.id for t in ts for n in ast.walk(t) if isinstance(n, ast.Name)} & set(names)
+    for k in range(len(lines)):
+        if not in_def[k]:
+            keep[k] = True  # header, constants and blank lines between definitions
     missing = set(names) - found
     if missing:
-        raise ValueError(f"no top-level def or class named {sorted(missing)}")
-    return prune_imports(prune_constants("\n".join(out).rstrip("\n")))
+        raise ValueError(f"no top-level def, class or constant named {sorted(missing)}")
+    out = "\n".join(line for line, k in zip(lines, keep) if k)
+    return prune_imports(prune_constants(re.sub(r"\n{4,}", "\n\n\n", out).rstrip("\n"), set(names)))
 
 
-def prune_constants(text: str) -> str:
+def prune_constants(text: str, keep_names: set | None = None) -> str:
     """Drop top-level assignments that the selected code does not use, directly or through another kept constant,
     so a part never shows a constant that a later step adds (pytestmark and dunder names always stay)."""
     import ast
@@ -96,7 +115,11 @@ def prune_constants(text: str) -> str:
     for n in tree.body:
         if not isinstance(n, (ast.Assign, ast.AnnAssign, ast.Import, ast.ImportFrom)):
             used |= refs(n)
-    keep = {id(n) for n in assigns if any(t == "pytestmark" or t.startswith("__") for t in targets(n))}
+    keep = {id(n) for n in assigns
+            if any(t == "pytestmark" or t.startswith("__") or t in (keep_names or ()) for t in targets(n))}
+    for n in assigns:
+        if id(n) in keep:
+            used |= refs(n)
     changed = True
     while changed:
         changed = False
