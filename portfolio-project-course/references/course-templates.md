@@ -223,7 +223,10 @@ Never paste unrun code.
    registration in `main()` (`{"step": N, "parser": "<command>"}`, which shows just that command's
    `add_parser` lines). `main()` itself usually cannot be shown yet: it registers later commands too, and
    copying it would reference functions that do not exist. The step text also names the registration.
-   trace_steps.py cannot see a missing registration. Then run
+   `"parser"` takes a list for a step that adds several commands at once (code moved from another CLI).
+   `python3 scripts/check_cli_steps.py <course-dir> <reference-repo>` lists every subcommand a lesson adds and
+   fails when no block shows its registration by the first step that runs it (trace_steps.py cannot see
+   registrations: they are calls inside `main()`, not imports). Then run
    `python3 scripts/trace_steps.py <course-dir> <reference-repo>`: it rebuilds the learner's
    code at every step and lists every import or name needed before any step has asked for it. Read each finding
    against the step text: either the text never tells the learner to write that code yet (add one sentence and a

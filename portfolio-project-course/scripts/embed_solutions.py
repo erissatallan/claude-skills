@@ -11,7 +11,7 @@ show part of it earlier: key "path#part" with {"step": N, "until": "<line it sto
 selected code does not use are dropped, in "until" parts too, so a part never imports what a later step writes). Extra keys:
 "drop": ["from pkg.later import x"] removes lines starting with that text (code from a later step), and
 "note": "skip the second branch until step 7" adds a short label to the block's title.
-{"step": N, "parser": "parity"} shows only the lines in main() that register that subcommand (the learner adds a
+{"step": N, "parser": "parity"} (or a list of names) shows only the lines in main() that register that subcommand (the learner adds a
 command's function and its parser in the same step; main() itself may register later commands too).
 """
 
@@ -141,8 +141,10 @@ def block(tag: str, path: str, indent: int, until: str | None = None, only: list
         text = top_level_parts(text, only)
         title = f"{path} (part: {', '.join(only)})"
     if parser:  # just the subcommand's registration in main(), for a step that adds a command
-        text = parser_lines(text, parser)
-        title = f"{path} (in main(): the {parser} parser)"
+        cmds = [parser] if isinstance(parser, str) else list(parser)
+        parts = [parser_lines(text, c) for c in cmds]
+        text = parts[0] + "".join("\n\n" + "\n".join(x.split("\n")[1:]) for x in parts[1:])  # one comment line
+        title = f"{path} (in main(): the {', '.join(cmds)} parser{'s' if len(cmds) > 1 else ''})"
     if drop:  # lines that refer to code the learner writes in a later step (an import, a constant)
         kept = [line for line in text.split("\n") if not any(line.strip().startswith(d) for d in drop)]
         # nothing left to drop is fine: import pruning may already have removed the line
