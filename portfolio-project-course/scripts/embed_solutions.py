@@ -105,7 +105,7 @@ def prune_imports(text: str) -> str:
 
 
 def parser_lines(text: str, cmd: str) -> str:
-    """The lines in main() that register one subcommand: from its add_parser("<cmd>" line to the line before the
+    """The lines that register one subcommand (in main() or whichever function builds the parser): from its add_parser("<cmd>" line to the line before the
     next top-level sub.add_parser(...) or parse_args() call, with a comment saying where they go."""
     lines = text.split("\n")
     start = next((i for i, line in enumerate(lines) if re.search(r'\.add_parser\(\s*"' + re.escape(cmd) + '"', line)), None)
@@ -121,7 +121,9 @@ def parser_lines(text: str, cmd: str) -> str:
     while chunk and not chunk[-1].strip():
         chunk.pop()
     pad = lines[start][:len(lines[start]) - len(lines[start].lstrip())]
-    return "\n".join([f"{pad}# in main(), with the other sub.add_parser blocks, before parse_args()"] + chunk)
+    # name the function the registration really sits in (main, build_parser, ...)
+    fn = next((m.group(1) for line in reversed(lines[:start]) if (m := re.match(r"\s*def (\w+)\(", line))), "main")
+    return "\n".join([f"{pad}# in {fn}(), with the other sub.add_parser blocks, before parse_args()"] + chunk)
 
 
 def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None,

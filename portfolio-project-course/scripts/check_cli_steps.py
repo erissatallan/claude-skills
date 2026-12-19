@@ -77,7 +77,7 @@ for i, lid in enumerate(order):
             # first step whose shell commands use the subcommand as a word after the program or its group
             prog = scripts(tag).get(modname(path)) or Path(path).name
             pat = re.escape(prog) + r"(?:\s+[\w-]+)?\s+" + re.escape(n) + r"\b"   # prog N, or prog <group> N
-            code = {s: "\n".join(re.findall(r"```[^\n]*\n(.*?)```", t, re.S)) for s, t in st.items()}
+            code = {s: "\n".join(re.findall(r"```(?:bash|sh|shell|zsh|console)[^\n]*\n(.*?)```", t, re.S)) for s, t in st.items()}  # shell blocks only: a markdown or text block that merely names the command is not a run
             used = [s for s, t in sorted(code.items()) if re.search(pat, "\n".join(l for l in t.split("\n") if not l.strip().startswith("#")))]
             first = used[0] if used else None
             shown = sorted(s for s, ns in shows if n in ns)
