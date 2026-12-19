@@ -92,6 +92,9 @@ method and its rules are in `references/maps-and-plain-words.md`. `check_course.
 - Style: plain words, short sentences, no em dashes, 700 to 1,400 words per lesson.
 - No accounts, no large downloads, no git. Write only assigned files. Return files written and
   anything unverified.
+- Every download that saves a file uses `curl --fail -L -o <file> <url>`: without `--fail`, a 404 page is saved
+  as the file (9 bytes of "Not Found" named `model.pt`) and the error only shows later as a corrupt checkpoint.
+  Status checks that expect an error code (`curl -s -o /dev/null -w "%{http_code}"`) stay without it.
 - The core writer owns shared interfaces and messages the other writers; others align to it.
 - A "Settled by Part N" section per finished writer, newest first in authority: the names, ports, env vars,
   schemas, pins and decisions that writer had to fix. The next writer reads them all; the lead adds each one
