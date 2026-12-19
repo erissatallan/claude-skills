@@ -7,7 +7,7 @@ Placement: inside the numbered step given in the map (the step after which the f
 sit within that step. Files mapped to null go into a closing "## Solution" section before "## Checkpoint".
 Re-running removes the old blocks first, so it is safe to repeat. A file written across several steps can also
 show part of it earlier: key "path#part" with {"step": N, "until": "<line it stops before>"} or
-{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions; header imports the
+{"step": N, "only": ["ClassName", "function_name"]} (the header plus those top-level definitions; header imports and constants the
 selected code does not use are dropped, in "until" parts too, so a part never imports what a later step writes). Extra keys:
 "drop": ["from pkg.later import x"] removes lines starting with that text (code from a later step), and
 "note": "skip the second branch until step 7" adds a short label to the block's title.
@@ -69,7 +69,44 @@ def top_level_parts(text: str, names: list[str]) -> str:
     missing = set(names) - found
     if missing:
         raise ValueError(f"no top-level def or class named {sorted(missing)}")
-    return prune_imports("\n".join(out).rstrip("\n"))
+    return prune_imports(prune_constants("\n".join(out).rstrip("\n")))
+
+
+def prune_constants(text: str) -> str:
+    """Drop top-level assignments that the selected code does not use, directly or through another kept constant,
+    so a part never shows a constant that a later step adds (pytestmark and dunder names always stay)."""
+    import ast
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text
+    def refs(node):
+        out = set()
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name):
+                out.add(sub.id)
+            elif isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                out.update(re.findall(r"[A-Za-z_]\w*", sub.value))
+        return out
+    def targets(node):
+        ts = node.targets if isinstance(node, ast.Assign) else [node.target]
+        return {n.id for t in ts for n in ast.walk(t) if isinstance(n, ast.Name)}
+    assigns = [n for n in tree.body if isinstance(n, (ast.Assign, ast.AnnAssign))]
+    used = set()
+    for n in tree.body:
+        if not isinstance(n, (ast.Assign, ast.AnnAssign, ast.Import, ast.ImportFrom)):
+            used |= refs(n)
+    keep = {id(n) for n in assigns if any(t == "pytestmark" or t.startswith("__") for t in targets(n))}
+    changed = True
+    while changed:
+        changed = False
+        for n in assigns:
+            if id(n) not in keep and targets(n) & used:
+                keep.add(id(n)); used |= refs(n); changed = True
+    lines = text.split("\n")
+    for n in reversed([n for n in assigns if id(n) not in keep]):
+        lines[n.lineno - 1:n.end_lineno] = []
+    return re.sub(r"\n{4,}", "\n\n\n", "\n".join(lines))
 
 
 def prune_imports(text: str) -> str:
