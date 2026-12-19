@@ -61,7 +61,7 @@ for i, lid in enumerate(order):
     entries = []
     for key, v in sol[lid].items():
         step, d = spec_of(v)
-        if not isinstance(step, int): continue
+        if not isinstance(step, int) or d.get("parser"): continue  # a parser excerpt is a slice of main(), not a module
         path = key.split("#")[0]
         if not path.endswith(".py"): continue
         ref = d.get("ref", tag)

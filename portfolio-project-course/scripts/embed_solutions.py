@@ -11,6 +11,8 @@ show part of it earlier: key "path#part" with {"step": N, "until": "<line it sto
 selected code does not use are dropped, in "until" parts too, so a part never imports what a later step writes). Extra keys:
 "drop": ["from pkg.later import x"] removes lines starting with that text (code from a later step), and
 "note": "skip the second branch until step 7" adds a short label to the block's title.
+{"step": N, "parser": "parity"} shows only the lines in main() that register that subcommand (the learner adds a
+command's function and its parser in the same step; main() itself may register later commands too).
 """
 
 import json
@@ -102,8 +104,28 @@ def prune_imports(text: str) -> str:
     return re.sub(r"\n{4,}", "\n\n\n", "\n".join(lines))
 
 
+def parser_lines(text: str, cmd: str) -> str:
+    """The lines in main() that register one subcommand: from its add_parser("<cmd>" line to the line before the
+    next top-level sub.add_parser(...) or parse_args() call, with a comment saying where they go."""
+    lines = text.split("\n")
+    start = next((i for i, line in enumerate(lines) if re.search(r'\.add_parser\(\s*"' + re.escape(cmd) + '"', line)), None)
+    if start is None:
+        raise ValueError(f'no add_parser("{cmd}" line')
+    end = start + 1
+    while end < len(lines):
+        s = lines[end].strip()
+        if re.match(r"(\w+ = )?sub\.add_parser\(", s) or "parse_args(" in s or s.startswith("return "):
+            break
+        end += 1
+    chunk = lines[start:end]
+    while chunk and not chunk[-1].strip():
+        chunk.pop()
+    pad = lines[start][:len(lines[start]) - len(lines[start].lstrip())]
+    return "\n".join([f"{pad}# in main(), with the other sub.add_parser blocks, before parse_args()"] + chunk)
+
+
 def block(tag: str, path: str, indent: int, until: str | None = None, only: list[str] | None = None,
-          drop: list[str] | None = None, note: str | None = None) -> list[str]:
+          drop: list[str] | None = None, note: str | None = None, parser: str | None = None) -> list[str]:
     pad = " " * indent
     lang = NAMES.get(Path(path).name) or LANG.get(Path(path).suffix, "text")
     text = git("show", f"{tag}:{path}").rstrip("\n")
@@ -118,6 +140,9 @@ def block(tag: str, path: str, indent: int, until: str | None = None, only: list
     if only:  # only some top-level defs and classes, written in an earlier step than the rest of the file
         text = top_level_parts(text, only)
         title = f"{path} (part: {', '.join(only)})"
+    if parser:  # just the subcommand's registration in main(), for a step that adds a command
+        text = parser_lines(text, parser)
+        title = f"{path} (in main(): the {parser} parser)"
     if drop:  # lines that refer to code the learner writes in a later step (an import, a constant)
         kept = [line for line in text.split("\n") if not any(line.strip().startswith(d) for d in drop)]
         # nothing left to drop is fine: import pruning may already have removed the line
@@ -174,11 +199,12 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
         only = spec.get("only") if isinstance(spec, dict) else None
         drop = spec.get("drop") if isinstance(spec, dict) else None
         note = spec.get("note") if isinstance(spec, dict) else None
+        parser = spec.get("parser") if isinstance(spec, dict) else None
         st = by_number.get(step) if isinstance(step, int) else None
         if st is None:  # no step (null): the closing Solution section, still honouring ref and the part options
             leftovers.append((p, ref, until, only, drop, note))
         else:
-            inserts.setdefault(st[1], []).extend(block(ref, p, st[2], until, only, drop, note))
+            inserts.setdefault(st[1], []).extend(block(ref, p, st[2], until, only, drop, note, parser))
     for key in sorted(inserts, reverse=True):
         at = key
         while at > 0 and not lines[at - 1].strip():
@@ -189,7 +215,7 @@ def embed(md: Path, lesson: str, paths: dict) -> str:
         date = git("log", "-1", "--format=%cs", tag).strip()
         sec = ["## Solution", f"Reference versions at the end of this lesson; they passed its tests on {date}."]
         for p, ref, until, only, drop, note in leftovers:
-            sec += block(ref, p, 0, until, only, drop, note)
+            sec += block(ref, p, 0, until, only, drop, note, parser)
         text = text.replace("## Checkpoint", "\n".join(sec).rstrip() + "\n\n## Checkpoint", 1)
     return text
 

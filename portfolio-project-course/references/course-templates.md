@@ -219,10 +219,11 @@ Never paste unrun code.
 5. A file built across several steps must also show its part in the earlier steps, or the learner writes one
    class in step 4 with no solution until step 9. Map extra keys `"path#part": {"step": N, "only": [names]}` (or
    `"until"`), with `"drop"` for lines that import later code and a short `"note"` where a clean split is not
-   possible. A partial block for a CLI subcommand shows the command's function, but the learner also has to
-   register it (the parser line in `main()`): when `main()` cannot be shown yet (it registers later commands
-   too, and copying it would reference functions that do not exist), the step text and the block's note must
-   say "add its parser in main()". trace_steps.py cannot see a missing registration. Then run
+   possible. A step that adds a CLI subcommand gets two blocks: the command's function (`"only"`) and its
+   registration in `main()` (`{"step": N, "parser": "<command>"}`, which shows just that command's
+   `add_parser` lines). `main()` itself usually cannot be shown yet: it registers later commands too, and
+   copying it would reference functions that do not exist. The step text also names the registration.
+   trace_steps.py cannot see a missing registration. Then run
    `python3 scripts/trace_steps.py <course-dir> <reference-repo>`: it rebuilds the learner's
    code at every step and lists every import or name needed before any step has asked for it. Read each finding
    against the step text: either the text never tells the learner to write that code yet (add one sentence and a
