@@ -241,6 +241,24 @@ Never paste unrun code.
    `check_course.py` exempts solution blocks from the code-block length limit and flags unindented text inside a
    numbered step.
 
+## Adding a part to a course already in use
+When the learner asks for a new part mid-course (a new project or capability), build it reference-first:
+1. Spike the risky pieces before writing anything: the model or library loads and runs on the learner's machine,
+   each public data set downloads and actually contains the events the part needs (count them: detector run or
+   the dataset's own annotations), and anything the part claims to join really overlaps in the data.
+2. One builder agent implements the part lesson by lesson on its own branch from the tag where the learner will
+   start it, one tag per lesson, tests at every tag, and reports after each tag. At the end it writes a facts-only
+   build notes file (per lesson: files, public names, exact commands with real output, decisions and why, traps,
+   which file version a solution block should show). Writers who never saw the build write the lessons from those
+   notes and the tags, in parallel, and each saves its solutions mapping to a file (long reports get cut off).
+3. Score the held-out test once. If it fails, the failure is a lesson: explain it, then add a fix lesson that moves the
+   spent test set to dev and scores a fresh one (a different day) once. Never retune on the set that failed.
+4. If the new part's number is not its place in the learning order, set the order in the outline table (lessons are
+   emitted in table order, which drives next/prev and the trace checks), and merge every later part's lesson tags,
+   in order, onto the new part's last tag (`after<N>-<id>` tags). Point those later lessons' shared-file solution
+   blocks at the merged tags, so copying a whole file never deletes the new part's lines.
+5. Ship the part, its map, the project map figure and the page code in one update after every check passes.
+
 ## Markdown list rules (Python-Markdown is strict)
 - Everything inside a numbered step ("N. **Title**"), including code fences and notes, must be indented 4 spaces.
   Otherwise the list ends, and the next step restarts at "1." (Python-Markdown ignores start numbers).
