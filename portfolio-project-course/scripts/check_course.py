@@ -1,4 +1,4 @@
-"""Consistency checks for a course built with this skill (lessons in part*/, and maps/*.md for em dashes and names).
+"""Consistency checks for a course built with this skill (lessons in part*/, maps/*.md and OUTLINE.md titles for names).
 
 Usage:
   python3 check_course.py <course-dir> [--map provider-map.json --link-regex REGEX] [--banned "A,B"] [--max-block 25]
@@ -82,6 +82,15 @@ def main():
         for b in banned:
             if re.search(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", t, re.I):
                 problems.append(f"{n}: banned name '{b}'")
+    # OUTLINE.md's lesson rows and part headings become the page's titles: same name rule for those lines only
+    outline = Path(a.course_dir) / "OUTLINE.md"
+    if outline.exists():
+        for i, line in enumerate(outline.read_text().splitlines(), start=1):
+            if not (line.startswith("| ") or line.startswith("### Part")):
+                continue
+            for b in banned:
+                if re.search(r"(?<![A-Za-z0-9])" + re.escape(b) + r"(?![A-Za-z0-9])", line, re.I):
+                    problems.append(f"OUTLINE.md line {i}: banned name '{b}'")
     print(f"{len(files)} lesson files")
     for mp, rx in maps:
         found = set(re.findall(rx, alltext))
