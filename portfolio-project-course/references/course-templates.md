@@ -159,6 +159,11 @@ Run it a part or two ahead of the user, so they keep working while later parts a
    lessons; they report, you decide, and you send each decision to every writer it touches.
    Check data assumptions against the rules that use them (for example a public dataset filmed in another
    time zone never triggers "night only" rules).
+   Check that every public clip a lesson names contains the events the lesson labels or tests: run the
+   detector over it, or count events in the dataset's own activity annotations, and pick files from those
+   annotations, never by date and hour alone (in one course, four of five clips chosen by date showed an empty
+   scene). A split by whole days needs a labelled day in every split, or the test set and any gate built on
+   it stay empty; the reference build must hold the same clips the lesson names.
 2. Back up the parts first, then spawn one background rewriter per 3 to 4 lessons, in dependency order:
    parts that build on a rewritten part start after it, so they inherit its corrected specs.
 3. When writers finish, run a consistency pass yourself: grep every lesson for each reported spec change
