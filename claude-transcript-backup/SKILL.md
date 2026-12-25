@@ -34,11 +34,16 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
    line will match in the current session's transcript, so ignore that hit. Report counts; the user rotates what leaked.
 4. **Whitelist `.gitignore`** in `~/.claude` (template in `assets/gitignore`). Then untrack everything else without
    deleting it: `git rm -r --cached <paths>`; commit; push. Ask before including `skills/` or `plugins/`.
-5. **Install the job script** `scripts/claude-backup.sh` to `~/.local/bin/` (chmod 700). It stages the whitelist,
-   commits only when something changed, pushes, and guards file size: above 50 MB it opens a GitHub issue on the repo
-   once per file (needs `gh` logged in as an account that can open issues there); above 95 MB it leaves the file out
-   of the commit so the rest still pushes (GitHub rejects files over 100 MB). Run it once by hand, then through the
-   scheduler, and read the log.
+5. **Install the job script** (chmod 700) in `~/.local/bin/`, run it once by hand, then through the scheduler, and read
+   the log. Pick one:
+   - `scripts/claude-backup.sh`: `~/.claude` is itself the repo. Stages the whitelist, commits only when something
+     changed, pushes. A file over 40 MB is committed as parts under `split/` and raises a GitHub issue once (needs `gh`
+     logged in as an account that can open issues there).
+   - `scripts/claude-backup-mirror.py` (needs python3): use when secrets must be **redacted**. It only reads
+     `~/.claude`, writes a redacted copy into a separate clone (`BACKUP_DIR`, mode 700; needs the disk space twice),
+     splits large files, and alerts with a macOS notification. Set `SECRET_GLOBS` to the user's secret files
+     (e.g. `~/work/**/.env*`) so their exact values are removed too. Steps 4 and 8 change: no
+     whitelist is needed (the mirror holds only conversation data), and `RESTORE.md` goes in the clone.
 6. **Schedule it** (pick what the machine has; check with `which crontab`, `systemctl --user is-system-running`):
    - Linux with systemd: user timer, units in `assets/`. `systemctl --user daemon-reload && systemctl --user enable --now claude-backup.timer`.
      Then `loginctl enable-linger $USER` so it runs while logged out and after reboots (a user can often do this for
@@ -54,11 +59,15 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
 8. **Write `RESTORE.md`** at the repo root from `assets/RESTORE.md`, filling in the source machine name and paths, and
    whitelist it. It is addressed to a Claude session on the new machine, so it must stand alone.
 
-## Size: plain git or LFS
+## Size: plain git or LFS, and large files
 Transcripts only grow by appending, and git stores appended lines as small deltas, so plain git is cheap. Git LFS
 stores a full copy of a file on every change: a 50 MB transcript pushed 4 times a day uses about 200 MB of LFS quota
-a day. Prefer plain git and keep each transcript under 100 MB by handing a long session off to a fresh one. If a file
-must exceed it, split the backup copy into fixed parts (`split -b 40m`), which `cat` joins byte-identically.
+a day. Use plain git.
+
+GitHub warns above 50 MB and rejects above 100 MB. **Never skip a large file.** Both scripts split anything over 40 MB
+into fixed 40 MB parts (`split -b 40m`); earlier parts never change as the file grows, and `cat <file>.part-*` rejoins
+them byte-identically. Alert at 40 MB, long before the limit, so the user can hand the session off. A first push of
+several GB must go in batches: GitHub refuses one push over 2 GB.
 
 ## How resume works (put this in RESTORE.md)
 `claude --resume <id>` looks in `~/.claude/projects/<encoded cwd>/`, where the encoded name is the launch folder with
@@ -68,4 +77,5 @@ copy `<id>.jsonl` (and its `<id>/` folder) under the encoded name of the local f
 
 ## Report to the user
 What is backed up and what is excluded, the secret-scan counts, the schedule and next run time, the log path, the
-alert rule, linger status, the cleanup setting, and any file already over 50 MB.
+alert rule, linger status, the cleanup setting, any file already split, and, if redacting, that redaction is
+best-effort (patterns and known values), not proof that no secret was pushed.

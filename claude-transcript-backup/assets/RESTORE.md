@@ -2,7 +2,8 @@
 
 This repo backs up `~/.claude` from SOURCE_MACHINE (user SOURCE_USER, SOURCE_OS). It holds Claude Code conversation
 transcripts so the owner can resume any session elsewhere. A scheduled job on SOURCE_MACHINE pushes it every
-INTERVAL. It contains NO credentials: log in to Claude Code on the new machine yourself.
+INTERVAL. It contains no login credentials: log in to Claude Code on the new machine yourself. Text shown as `[REDACTED...]`
+was a secret removed from the backup copy; get the value from its real source.
 
 ## What is here
 - `projects/<encoded-folder>/<session-id>.jsonl`: one transcript per session. `<encoded-folder>` is the folder the
@@ -27,8 +28,9 @@ working directory>/`. The transcript must sit under the encoded name of the fold
 4. Copy the session: `mkdir -p ~/.claude/projects/<encoded>; cp ~/claude-backup/projects/<old-encoded>/<id>.jsonl ~/.claude/projects/<encoded>/`
    and, if present, `cp -r ~/claude-backup/projects/<old-encoded>/<id> ~/.claude/projects/<encoded>/`.
    Optionally copy `file-history/<id>/` into `~/.claude/file-history/` and the `memory/` folder.
-5. If a transcript was split into parts (`<id>.jsonl.part*` or `split` output), join them in order first:
-   `cat <parts in order> > <id>.jsonl`.
+5. Large files are stored as parts named `<file>.part-*`, either beside where the file would be or under
+   `split/<same path>`. Join them in name order: `cat <file>.part-* > <file>`. A transcript missing from `projects/`
+   is in parts.
 6. From the local folder: `claude --resume <id>`.
 7. Tell the resumed session it has moved: paths, background jobs, tmux windows and peer sessions from SOURCE_MACHINE
    do not exist here until it re-checks.
