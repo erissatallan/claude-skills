@@ -39,8 +39,14 @@ SECRET_NAME = re.compile(r"KEY|SECRET|TOKEN|PASSWORD|PASSWD|PWD|CREDENTIAL|DATAB
 
 
 def known_secrets():
-    """Exact values from the user's own secret files. Values are never written or printed."""
-    values = set()
+    """Exact values from the user's own secret files; never printed. Cached in an owner-only local file, because
+    a scheduled job may be refused access to the originals (macOS blocks Desktop and Documents for launchd)."""
+    cache = os.path.join(STATE_DIR, "known-values.json")
+    try:
+        with open(cache) as fh:
+            values = {v.encode() for v in json.load(fh)}
+    except (OSError, ValueError):
+        values = set()
     for pattern in filter(None, os.environ.get("SECRET_GLOBS", "").split(os.pathsep)):
         for path in glob.glob(os.path.expanduser(pattern), recursive=True):
             if "node_modules" in path or path.endswith((".example", ".sample", ".template")):
@@ -56,6 +62,8 @@ def known_secrets():
                     v = m.group(2).strip().strip("\"',")
                     if len(v) >= 12 and not v.startswith(("$", "<", "process.", "your")):
                         values.add(v.encode())
+    with open(os.open(cache, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
+        json.dump([v.decode() for v in values], fh)
     return sorted(values, key=len, reverse=True)
 
 

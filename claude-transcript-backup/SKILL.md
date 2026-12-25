@@ -42,7 +42,9 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
    - `scripts/claude-backup-mirror.py` (needs python3): use when secrets must be **redacted**. It only reads
      `~/.claude`, writes a redacted copy into a separate clone (`BACKUP_DIR`, mode 700; needs the disk space twice),
      splits large files, and alerts with a macOS notification. Set `SECRET_GLOBS` to the user's secret files
-     (e.g. `~/work/**/.env*`) so their exact values are removed too. Steps 4 and 8 change: no
+     (e.g. `~/work/**/.env*`) so their exact values are removed too. On macOS launchd cannot read
+     Desktop or Documents: run once by hand (this fills the value cache), check the scheduled run logs the same
+     `known secret values` count, and run by hand again after adding secrets. Steps 4 and 8 change: no
      whitelist is needed (the mirror holds only conversation data), and `RESTORE.md` goes in the clone.
 6. **Schedule it** (pick what the machine has; check with `which crontab`, `systemctl --user is-system-running`):
    - Linux with systemd: user timer, units in `assets/`. `systemctl --user daemon-reload && systemctl --user enable --now claude-backup.timer`.
