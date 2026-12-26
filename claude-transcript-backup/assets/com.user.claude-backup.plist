@@ -7,7 +7,8 @@
   <key>ProgramArguments</key>
   <array><string>/bin/bash</string><string>-c</string>
     <string>mkdir -p /Users/USER/.local/state; /Users/USER/.local/bin/claude-backup.sh >> /Users/USER/.local/state/claude-backup.log 2>&amp;1</string></array>
-  <key>StartInterval</key><integer>21600</integer>
+  <key>StartCalendarInterval</key>
+  <array><dict><key>Hour</key><integer>0</integer><key>Minute</key><integer>0</integer></dict><dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict><dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>0</integer></dict><dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict></array>
   <key>RunAtLoad</key><true/>
 </dict>
 </plist>

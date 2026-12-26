@@ -53,7 +53,7 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
      Then `loginctl enable-linger $USER` so it runs while logged out and after reboots (a user can often do this for
      their own account; if refused, the admin runs it once). `Persistent=true` catches up missed runs.
    - cron: `0 */6 * * * $HOME/.local/bin/claude-backup.sh >> $HOME/.local/state/claude-backup.log 2>&1`.
-   - macOS: a launchd agent, `assets/com.user.claude-backup.plist` in `~/Library/LaunchAgents/`, then
+   - macOS: a launchd agent (use `StartCalendarInterval`, which runs a missed job on wake; `StartInterval` skips it), `assets/com.user.claude-backup.plist` in `~/Library/LaunchAgents/`, then
      `launchctl load ~/Library/LaunchAgents/com.user.claude-backup.plist`.
    The script runs with a bare environment: use full paths, and make sure the SSH key works without an agent prompt
    (`ssh -T git@github.com` from a non-interactive shell).
