@@ -1,7 +1,7 @@
 # Restoring Claude Code sessions from this repo (for a Claude session on the new machine)
 
 This repo backs up `~/.claude` from SOURCE_MACHINE (user SOURCE_USER, SOURCE_OS). It holds Claude Code conversation
-transcripts so the owner can resume any session elsewhere. A scheduled job on SOURCE_MACHINE pushes it every
+transcripts so the owner can resume any session elsewhere, and may hold the Claude Code configuration. A scheduled job on SOURCE_MACHINE pushes it every
 INTERVAL. It contains no login credentials: log in to Claude Code on the new machine yourself. Text shown as `[REDACTED...]`
 was a secret removed from the backup copy; get the value from its real source.
 
@@ -25,15 +25,32 @@ working directory>/`. The transcript must sit under the encoded name of the fold
    the project the session worked on; clone it first if missing).
 3. Encoded name of that folder: run `pwd | sed 's/[^A-Za-z0-9]/-/g'` inside it. If `~/.claude/projects/` already has
    a folder for it, use that exact name.
-4. Copy the session: `mkdir -p ~/.claude/projects/<encoded>; cp ~/claude-backup/projects/<old-encoded>/<id>.jsonl ~/.claude/projects/<encoded>/`
+4. **First check whether the transcript is split** (no `<id>.jsonl`, only `<id>.jsonl.part-*`, beside it or under
+   `split/`). Claude Code cannot read parts. Join them, in name order, straight into the destination:
+   `mkdir -p ~/.claude/projects/<encoded>; cat <path>/<id>.jsonl.part-* > ~/.claude/projects/<encoded>/<id>.jsonl`.
+   The joined file is an ordinary transcript; the session continues in it and nothing else needs merging. Check the
+   last line is complete: `tail -n 1 <file> | python3 -c 'import json,sys; json.loads(sys.stdin.read())'`.
+   Other files stored as parts (tool results, history) are joined the same way.
+5. Otherwise copy the session: `mkdir -p ~/.claude/projects/<encoded>; cp ~/claude-backup/projects/<old-encoded>/<id>.jsonl ~/.claude/projects/<encoded>/`
    and, if present, `cp -r ~/claude-backup/projects/<old-encoded>/<id> ~/.claude/projects/<encoded>/`.
    Optionally copy `file-history/<id>/` into `~/.claude/file-history/` and the `memory/` folder.
-5. Large files are stored as parts named `<file>.part-*`, either beside where the file would be or under
-   `split/<same path>`. Join them in name order: `cat <file>.part-* > <file>`. A transcript missing from `projects/`
-   is in parts.
+   Then, inside the copied `<id>/` folder, join any parts the same way.
 6. From the local folder: `claude --resume <id>`.
 7. Tell the resumed session it has moved: paths, background jobs, tmux windows and peer sessions from SOURCE_MACHINE
    do not exist here until it re-checks.
+
+## Restoring the environment (if `settings.json` or `skills/` are here)
+Ask the owner first, and do not overwrite files this machine already has without showing the difference.
+1. Log in to Claude Code. Skills and connectors tied to the claude.ai account come back by themselves.
+2. Copy into `~/.claude/`: `CLAUDE.md`, `settings*.json`, `keybindings.json`, `skills/`, `agents*/`, `commands/`,
+   `output-styles/`, `rules/`, `hooks/`, `agent-memory/`, `dev-mods/` (those that exist). Then `chmod +x ~/.claude/hooks/*`.
+3. Fix absolute paths from the old machine in `settings.json` and hooks (`grep -rn /Users/ /home/` in them).
+4. Linked skills and local plugin marketplaces: `extras/links.json` gives each one's repo. Clone it and recreate
+   the symlink (`ln -s <clone>/<folder> ~/.claude/<name>`).
+5. Plugins: `settings.json` lists marketplaces and enabled plugins; run `/plugin` and install any that are missing.
+6. MCP servers: `extras/mcp-servers.json`, secrets removed. Add each with `claude mcp add-json <name> '<json>'`,
+   asking the owner for the values. Sign in again to servers that use OAuth.
+7. Text shown as `[REDACTED...]` in any restored file must be filled in again.
 
 ## Cautions
 - Never run the same session on two machines at once: their histories diverge. Stop it on the source first.

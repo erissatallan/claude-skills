@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mirror Claude Code conversations into a separate git repo, redacting secrets and splitting large files.
+"""Mirror Claude Code conversations and configuration into a separate git repo, redacting secrets and splitting large files.
 
 The source folder is only read. Use this instead of claude-backup.sh when secrets must not be pushed.
 
@@ -15,7 +15,15 @@ DST = os.environ.get("BACKUP_DIR") or sys.exit("BACKUP_DIR is not set")
 STATE_DIR = os.path.join(HOME, ".local/state/claude-backup")
 ALERT = int(os.environ.get("ALERT_MB", "40")) << 20
 PART = int(os.environ.get("PART_MB", "40")) << 20
-ITEMS = ["projects", "history.jsonl", "plans", "file-history", "paste-cache"]
+ITEMS = ["projects", "history.jsonl", "plans", "file-history", "paste-cache",
+         # configuration: what makes another machine behave like this one
+         "CLAUDE.md", "settings.json", "settings.local.json", "keybindings.json", "skills", "agents", "agents.disabled",
+         "commands", "output-styles", "rules", "hooks", "agent-memory", "dev-mods",
+         "plugins/installed_plugins.json", "plugins/known_marketplaces.json"]
+# Symlinks are never followed (linked skills live in their own repos, see extras/links.json). These are left out too:
+# skills synced from the claude.ai account come back at login.
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".trash", "synced"}
+CLAUDE_JSON = os.path.join(HOME, ".claude.json")
 BATCH = 400 << 20  # commit and push in batches: GitHub refuses a single push over 2 GB
 
 PATTERNS = [
@@ -62,9 +70,66 @@ def known_secrets():
                     v = m.group(2).strip().strip("\"',")
                     if len(v) >= 12 and not v.startswith(("$", "<", "process.", "your")):
                         values.add(v.encode())
+    values |= mcp_secret_values()
     with open(os.open(cache, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
         json.dump([v.decode() for v in values], fh)
     return sorted(values, key=len, reverse=True)
+
+
+def mcp_servers():
+    """User and per-project MCP servers from ~/.claude.json (the rest of that file holds account data)."""
+    try:
+        with open(CLAUDE_JSON) as fh:
+            conf = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    out = {"user": conf.get("mcpServers") or {}}
+    out.update({path: p["mcpServers"] for path, p in conf.get("projects", {}).items() if p.get("mcpServers")})
+    return out
+
+
+def mcp_secret_values():
+    return {v.encode() for servers in mcp_servers().values() for s in servers.values()
+            for key in ("env", "headers") for v in (s.get(key) or {}).values() if isinstance(v, str) and len(v) >= 12}
+
+
+def write_extras(known):
+    """extras/: MCP servers without their secrets, and where each symlinked skill comes from."""
+    servers = mcp_servers()
+    for group in servers.values():
+        for s in group.values():
+            for key in ("env", "headers"):
+                if s.get(key):
+                    s[key] = {name: "REDACTED" for name in s[key]}
+            if s.get("url"):
+                s["url"] = re.sub(r"\?.*", "?REDACTED", s["url"])
+    links_file = os.path.join(DST, "extras/links.json")
+    try:
+        with open(links_file) as fh:
+            old = json.load(fh)
+    except (OSError, ValueError):
+        old = {}
+    links = {}
+    for folder in ("skills", "agents", "commands"):
+        for path in sorted(glob.glob(os.path.join(SRC, folder, "*"))):
+            if os.path.islink(path):
+                name, target = os.path.relpath(path, SRC), os.readlink(path)
+                links[name] = {"target": target, "remote": repo_of(target) or old.get(name, {}).get("remote")}
+    try:
+        with open(os.path.join(SRC, "plugins/known_marketplaces.json")) as fh:
+            for name, m in json.load(fh).items():
+                if m.get("source", {}).get("source") == "directory":
+                    key, target = "marketplace/" + name, m["source"]["path"]
+                    links[key] = {"target": target, "remote": repo_of(target) or old.get(key, {}).get("remote")}
+    except (OSError, ValueError):
+        pass
+    write("extras/mcp-servers.json", redact(json.dumps(servers, indent=1).encode(), known))
+    write("extras/links.json", json.dumps(links, indent=1).encode())
+
+
+def repo_of(path):
+    r = subprocess.run(["git", "-C", path, "remote", "get-url", "origin"], capture_output=True, text=True)
+    return re.sub(r"//[^/@]+@", "//", r.stdout.strip()) or None
 
 
 def redact(data, known):
@@ -100,8 +165,12 @@ def sources():
         top = os.path.join(SRC, item)
         if os.path.isfile(top):
             yield item
-        for root, _, files in os.walk(top):
+        for root, dirs, files in os.walk(top):
+            if item != "projects":
+                dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
             for f in files:
+                if item != "projects" and item != "file-history" and f.startswith(".env"):
+                    continue
                 path = os.path.join(root, f)
                 if f != ".DS_Store" and os.path.isfile(path) and not os.path.islink(path):
                     yield os.path.relpath(path, SRC)
@@ -129,7 +198,7 @@ def write(rel, data):
 
 
 def commit_and_push():
-    git("add", "-A")
+    git("add", "-A", "-f")  # a .gitignore inside a skill must not hide files from the backup
     if git("diff", "--cached", "--quiet", check=False).returncode:
         git("commit", "-q", "-m", "Backup " + time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()))
         print("committed", git("rev-parse", "--short", "HEAD").stdout.strip())
@@ -193,6 +262,7 @@ def main():
             commit_and_push()
             save()
             pending = 0
+    write_extras(known)
     commit_and_push()
     save()
     print(f"files: {len(present)} present, {changed} updated")
