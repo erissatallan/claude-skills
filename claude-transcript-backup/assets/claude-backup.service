@@ -1,5 +1,6 @@
 [Unit]
 Description=Back up Claude Code conversations to git
+OnFailure=claude-backup-alert.service
 
 [Service]
 Type=oneshot

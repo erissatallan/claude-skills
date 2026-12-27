@@ -1,0 +1,6 @@
+[Unit]
+Description=Open a GitHub issue when the Claude backup job fails without reporting why
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/claude-backup.sh --unit-failed
