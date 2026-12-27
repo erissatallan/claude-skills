@@ -10,5 +10,7 @@
 # The user's global instructions, so a session continued elsewhere has them:
 !/CLAUDE.md
 !/split/
+# The heartbeat workflow (assets/heartbeat.yml), which reports a silent machine:
+!/.github/
 # Uncomment only after asking the user (may hold employer or third-party content):
 # !/skills/

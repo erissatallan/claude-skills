@@ -17,6 +17,20 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
 - **Ask, don't assume** about anything that may belong to an employer or client (skills, plugins, memory with client
   names). The repo owner and visibility are the user's call; record their answer.
 
+## New Linux server that should also be continuable from another machine: checklist
+Do steps 1-8 below with `claude-backup.sh` (not the mirror), and make sure of each of these:
+- On the server: `git`, `flock`, `gh` logged in (it opens the alert issues), a git user name and email, and an SSH key
+  with **write** access to the backup repo that works without a prompt. Get this skill by cloning its repo.
+- `.gitignore` from `assets/gitignore` (it needs `split/`, `CLAUDE.md` and `.github/`); branch `main`, pushed once
+  with `git push -u origin main`.
+- `assets/heartbeat.yml` copied to `~/.claude/.github/workflows/` and committed. `claude-backup.service`,
+  `claude-backup.timer` and `claude-backup-alert.service` in `~/.config/systemd/user/`; linger enabled.
+- On the other machine: clone the repo to `~/claude-servers/<name>/repo`, write `user@host` to
+  `~/claude-servers/<name>/ssh-host`, and check `ssh -o BatchMode=yes user@host true`. The script, skill and hourly job
+  (see "Continuing a server's session") are installed once and serve every server.
+- Prove it with one small session: continue it there, send a message, `/exit`, then open the new session id on the
+  server with `claude --resume`. The first resume of each server asks for `/login`.
+
 ## Steps
 1. **Find the data.** Default config folder is `~/.claude` (or `$CLAUDE_CONFIG_DIR`). Conversations are:
    `projects/<encoded-folder>/<session-id>.jsonl` plus `projects/<encoded-folder>/<session-id>/` (subagents, tool
@@ -37,7 +51,7 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
 5. **Install the job script** (chmod 700) in `~/.local/bin/`, run it once by hand, then through the scheduler, and read
    the log. Pick one:
    - `scripts/claude-backup.sh`: `~/.claude` is itself the repo. Stages the whitelist, commits only when something
-     changed, pushes. A file over 40 MB is committed as parts under `split/` and raises a GitHub issue once (needs `gh`
+     changed, pulls sessions continued elsewhere, pushes. A file over 40 MB is committed as parts under `split/` and raises a GitHub issue once (needs `gh`
      logged in as an account that can open issues there).
    - `scripts/claude-backup-mirror.py` (needs python3): use when secrets must be **redacted**. It only reads
      `~/.claude`, writes a redacted copy into a separate clone (`BACKUP_DIR`, mode 700; needs the disk space twice),
@@ -51,7 +65,8 @@ on another machine. Ask the user for the repo URL (they create it, private) and 
 6. **Schedule it** (pick what the machine has; check with `which crontab`, `systemctl --user is-system-running`):
    - Linux with systemd: user timer, units in `assets/`. `systemctl --user daemon-reload && systemctl --user enable --now claude-backup.timer`.
      Then `loginctl enable-linger $USER` so it runs while logged out and after reboots (a user can often do this for
-     their own account; if refused, the admin runs it once). `Persistent=true` catches up missed runs.
+     their own account; if refused, the admin runs it once). `Persistent=true` catches up missed runs. Install
+     `assets/claude-backup-alert.service` there too: the backup service calls it when a run fails.
    - cron: `0 */6 * * * $HOME/.local/bin/claude-backup.sh >> $HOME/.local/state/claude-backup.log 2>&1`.
    - macOS: a launchd agent (use `StartCalendarInterval`, which runs a missed job on wake; `StartInterval` skips it), `assets/com.user.claude-backup.plist` in `~/Library/LaunchAgents/`, then
      `launchctl load ~/Library/LaunchAgents/com.user.claude-backup.plist`.
