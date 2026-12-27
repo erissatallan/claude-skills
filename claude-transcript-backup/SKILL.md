@@ -85,7 +85,7 @@ commands: install the script to `~/.local/bin/`, `assets/continue-server-session
 `~/.claude/skills/continue-server-session/SKILL.md`, and on macOS `assets/com.user.claude-server-sync.plist` to
 `~/Library/LaunchAgents/` (replace USER), which retries unsent work hourly and notifies after a day. GitHub is the only
 transport; `ssh` only runs the server's job, before pulling and after pushing. It does not send back
-`history.jsonl`, memory or file-history. Never point it at a redacted mirror repo.
+`history.jsonl`, memory or file-history. The server's `CLAUDE.md` comes along if its `.gitignore` allows it. Never point it at a redacted mirror repo.
 
 ## What the server job does unattended
 `claude-backup.sh` builds merges outside the working tree and applies them as a fast-forward, so live transcripts are

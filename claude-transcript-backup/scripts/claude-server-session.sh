@@ -115,6 +115,8 @@ resume() {
     if [ -d "$repo/projects/$server/$id" ]; then cp -R "$repo/projects/$server/$id" "$conf/projects/$mac/"; fi
   fi
   rm -f "$tmp"
+  # The server's own instructions, if its backup has them. Its copy wins: edit it on the server.
+  [ ! -f "$repo/CLAUDE.md" ] || cp "$repo/CLAUDE.md" "$conf/CLAUDE.md"
   # The project's memory notes come along; notes written here are not sent back and are not overwritten.
   if [ -d "$repo/projects/$server/memory" ]; then
     mkdir -p "$conf/projects/$mac/memory"; cp -Rn "$repo/projects/$server/memory/." "$conf/projects/$mac/memory/" 2>/dev/null || true

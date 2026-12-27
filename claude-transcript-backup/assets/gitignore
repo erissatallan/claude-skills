@@ -7,6 +7,8 @@
 !/plans/
 !/file-history/
 !/paste-cache/
+# The user's global instructions, so a session continued elsewhere has them:
+!/CLAUDE.md
 !/split/
 # Uncomment only after asking the user (may hold employer or third-party content):
 # !/skills/
