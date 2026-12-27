@@ -1,10 +1,10 @@
 [Unit]
-Description=Back up Claude Code conversations every 6 hours
+Description=Back up Claude Code conversations every 10 minutes
 
 [Timer]
-OnCalendar=00/6:00
+OnCalendar=*:0/10
 Persistent=true
-RandomizedDelaySec=5min
+RandomizedDelaySec=30s
 
 [Install]
 WantedBy=timers.target

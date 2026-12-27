@@ -6,7 +6,8 @@ description: Backs up Claude Code conversation transcripts (~/.claude/projects a
 # Back up Claude Code transcripts to git, on a schedule
 
 Goal: every few hours, commit the user's Claude Code conversations to a **private** repo, so any session can be resumed
-on another machine. Ask the user for the repo URL (they create it, private) and the interval (6 h is a good default).
+on another machine. Ask the user for the repo URL (they create it, private) and the interval (6 h is a good default; 10 minutes, the timer template's value, for a server whose sessions are
+continued elsewhere).
 
 ## Ground rules
 - **Credentials never go in the repo.** On Linux the login token is `~/.claude/.credentials.json`. Use a whitelist
@@ -26,7 +27,7 @@ Do steps 1-8 below with `claude-backup.sh` (not the mirror), and make sure of ea
 - `assets/heartbeat.yml` copied to `~/.claude/.github/workflows/` and committed. `claude-backup.service`,
   `claude-backup.timer` and `claude-backup-alert.service` in `~/.config/systemd/user/`; linger enabled.
 - On the other machine: clone the repo to `~/claude-servers/<name>/repo`, write `user@host` to
-  `~/claude-servers/<name>/ssh-host`, and check `ssh -o BatchMode=yes user@host true`. The script, skill and hourly job
+  `~/claude-servers/<name>/ssh-host`, and check `ssh -o BatchMode=yes user@host true`. The script, skill and 10-minute job
   (see "Continuing a server's session") are installed once and serve every server.
 - Prove it with one small session: continue it there, send a message, `/exit`, then open the new session id on the
   server with `claude --resume`. The first resume of each server asks for `/login`.
@@ -98,7 +99,8 @@ copy `<id>.jsonl` (and its `<id>/` folder) under the encoded name of the local f
 On the other machine, `scripts/claude-server-session.sh` (setup in its header). The user should not have to type
 commands: install the script to `~/.local/bin/`, `assets/continue-server-session.md` to
 `~/.claude/skills/continue-server-session/SKILL.md`, and on macOS `assets/com.user.claude-server-sync.plist` to
-`~/Library/LaunchAgents/` (replace USER), which retries unsent work hourly and notifies after a day. GitHub is the only
+`~/Library/LaunchAgents/` (replace USER), which sends the sessions (open ones too, complete lines only) every 10 minutes and notifies after a day without
+success. A session still open here does not see messages added on the server: close it before going on there. GitHub is the only
 transport; `ssh` only runs the server's job, before pulling and after pushing. It does not send back
 `history.jsonl`, memory or file-history. The server's `CLAUDE.md` comes along if its `.gitignore` allows it. Never point it at a redacted mirror repo.
 

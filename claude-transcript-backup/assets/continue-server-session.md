@@ -14,5 +14,5 @@ Servers are folders in `~/claude-servers/` (match the machine name the user says
 - **Not found or unclear:** `~/.local/bin/claude-server-session.sh list <server> "<text>"` and ask which one.
 - **Project code:** if the session needs the project's files and its folder is empty, offer to clone the project into
   it, or pass the folder as a third argument to `open`.
-- **Fix the sync:** run `~/.local/bin/claude-server-session.sh sync <server>`, read the error, fix it. Log of the hourly
+- **Fix the sync:** run `~/.local/bin/claude-server-session.sh sync <server>`, read the error, fix it. Log of the scheduled
   retry: `~/.local/state/claude-server-sync.log`. Never force-push or rewrite `main` of a backup repo.

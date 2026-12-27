@@ -10,12 +10,17 @@
 # Setup: git clone <that machine's backup repo> ~/claude-servers/<name>/repo
 #        optional: echo user@host > ~/claude-servers/<name>/ssh-host   (makes the server pull right after a sync)
 # Layout: repo/ is git only; config/ is the CLAUDE_CONFIG_DIR Claude runs with. Claude never writes into repo/.
-# Env: SERVERS_DIR, PART_MB (40), CLAUDE_BIN, SSH_BIN, SERVER_SCRIPT.
+# Env: SERVERS_DIR, PART_MB (40), CLAUDE_BIN, SSH_BIN, SERVER_SCRIPT, NET_LIMIT (600 s), LOCK_WAIT (900 s).
 set -euo pipefail
 self="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:/usr/bin:/bin"
 
 die() { echo "claude-server-session: $*" >&2; exit 1; }
+# A dead connection must never hang a run: the scheduler starts no new one while it does.
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+export GIT_SSH_COMMAND="ssh ${SSH_OPTS[*]}" GIT_TERMINAL_PROMPT=0
+# Hard limit for anything on the network (macOS has no `timeout`). It does not hand the lock (fd 9) to the command.
+bounded() { perl -e 'alarm shift; exec @ARGV or exit 127' "${NET_LIMIT:-600}" "$@" 9>&-; }
 notify() {
   echo "ALERT $1"
   [ "$(uname)" != Darwin ] || [ -n "${NO_NOTIFY:-}" ] ||
@@ -45,14 +50,23 @@ PART_MB="${PART_MB:-40}"
 
 sum() { cksum < "$1" | tr ' ' '-'; }
 
+# One git user of repo/ at a time: the scheduled sync, the sync on exit and `open` can overlap. A kernel lock on fd 9:
+# it goes away with the process that holds it, so a killed run leaves nothing to clear.
+lock() {
+  exec 9>> "$state/lock"
+  perl -MFcntl=:flock -e 'open(F, ">&=", 9) or exit 1; for (0 .. $ARGV[0]) { exit 0 if flock(F, LOCK_EX | LOCK_NB); sleep 1 } exit 1' "${LOCK_WAIT:-900}" ||
+    die "another sync has held $state/lock for too long"
+}
+unlock() { exec 9>&-; }
+
 # Run the server's backup job now, so that it commits its newest lines or takes in ours.
 server_job() {
   [ -s "$base/ssh-host" ] || return 0
   local r=0
-  "${SSH_BIN:-ssh}" -o BatchMode=yes -o ConnectTimeout=10 "$(cat "$base/ssh-host")" "${SERVER_SCRIPT:-.local/bin/claude-backup.sh}" > "$state/server-job.log" 2>&1 || r=$?
+  bounded "${SSH_BIN:-ssh}" "${SSH_OPTS[@]}" "$(cat "$base/ssh-host")" "${SERVER_SCRIPT:-.local/bin/claude-backup.sh}" > "$state/server-job.log" 2>&1 || r=$?
   case $r in
     0) echo "server is up to date" ;;
-    255) echo "server not reached; it pulls on its next run" ;;
+    255|142) echo "server not reached; it pulls on its next run" ;;
     *) echo "WARN server reported a problem (exit $r), see $state/server-job.log" ;;
   esac
 }
@@ -61,8 +75,8 @@ server_job() {
 pending() { git -C "$repo" rev-parse -q --verify origin/server-pending >/dev/null && [ -n "$(git -C "$repo" rev-list -n 1 HEAD..origin/server-pending)" ]; }
 
 pull() {
-  git -C "$repo" fetch -q --prune origin 2>/dev/null || return 1
-  git -C "$repo" pull -q --rebase 2>/dev/null && return 0
+  bounded git -C "$repo" fetch -q --prune origin 2>/dev/null || return 1
+  bounded git -C "$repo" pull -q --rebase 2>/dev/null && return 0
   git -C "$repo" rebase --abort >/dev/null 2>&1 || true
   return 1
 }
@@ -88,6 +102,7 @@ main_file() {
 resume() {
   local id=$1 here mac server="" f tmp fork=""
   server_job
+  lock
   pull || echo "WARN could not pull; using the copy already here"
   here=$(pwd -P); mac=$(printf '%s' "$here" | sed 's/[^A-Za-z0-9]/-/g')
   for f in "$repo"/projects/*/"$id".jsonl "$repo"/split/projects/*/"$id".jsonl.part-aa; do
@@ -126,6 +141,7 @@ resume() {
       mkdir -p "$(dirname "$to")" "$(dirname "$seen")"; cp "$from" "$to"; sum "$to" > "$seen"
     done 3< <(cd "$repo/projects/$server/memory" && find . -type f)
   fi
+  unlock
   CLAUDE_CONFIG_DIR="$conf" "${CLAUDE_BIN:-claude}" --resume "$id" $fork || echo "WARN claude exited with an error"
   sync_back
 }
@@ -133,6 +149,9 @@ resume() {
 # Copy one file made here into the repo, under the server's folder name, unless the server changed it meanwhile.
 send() { # <local file> <server folder> <path inside that folder>
   local src=$1 server=$2 rel=$3 sent="$state/sent/$2/$3" now tmp dir
+  # Work from a snapshot: an open session keeps writing. A transcript is cut after its last complete line.
+  cp "$src" "$state/snapshot"; src="$state/snapshot"
+  case $rel in *.jsonl) perl -0777 -e 'open(F, "+<", $ARGV[0]) or exit 1; binmode F; $d = <F>; truncate(F, rindex($d, "\n") + 1) or exit 1' "$src"; [ -s "$src" ] || return 0 ;; esac
   now=$(sum "$src")
   [ -f "$sent" ] && [ "$(cat "$sent")" = "$now" ] && return 0
   tmp=$(mktemp)
@@ -142,7 +161,10 @@ send() { # <local file> <server folder> <path inside that folder>
     [ -f "$sent.warned" ] || { mkdir -p "$(dirname "$sent")"; : > "$sent.warned"; notify "A session changed both here and on the server. Both are kept: continue it again to fork the copy on this Mac."; }
     return 0
   fi
-  rm -f "$tmp"
+  case $rel in *.jsonl)
+    if fetch_file "$server" "$rel" "$tmp" && [ "$(wc -c < "$src")" -le "$(wc -c < "$tmp")" ]; then rm -f "$tmp"; return 0; fi ;;
+  esac
+  rm -f "$tmp" "$sent.warned"
   dir=$(dirname "projects/$server/$rel"); mkdir -p "$repo/$dir" "$(dirname "$sent")"
   if [ "$(wc -c < "$src")" -gt $((PART_MB * 1048576)) ]; then
     mkdir -p "$repo/split/$dir"; rm -f "$repo/split/projects/$server/$rel".part-*
@@ -157,8 +179,9 @@ send() { # <local file> <server folder> <path inside that folder>
 
 sync_back() {
   local mac server f id rel
-  # Have the server commit its newest lines first. The hourly retry does this only after a failed attempt.
+  # Have the server commit its newest lines first. The scheduled sync does this only after a failed attempt.
   [ -n "${QUIET_SERVER:-}" ] && [ ! -f "$state/failing-since" ] || server_job
+  lock
   pull || die "cannot pull $repo; nothing sent. Check the network or resolve it by hand"
   while IFS=$'\t' read -r mac server _ <&3; do
     for f in "$conf/projects/$mac"/*.jsonl; do
@@ -172,10 +195,11 @@ sync_back() {
     done
   done 3< "$state/map"
   git -C "$repo" diff --cached --quiet || git -C "$repo" commit -q -m "Sessions continued on $(hostname -s)"
-  if ! git -C "$repo" push -q origin HEAD 2>/dev/null; then
-    pull && git -C "$repo" push -q origin HEAD || die "push failed; run sync again"
+  if ! bounded git -C "$repo" push -q origin HEAD 2>/dev/null; then
+    pull && bounded git -C "$repo" push -q origin HEAD || die "push failed; run sync again"
   fi
   echo "synced to GitHub"
+  unlock
   # The scheduled retry only calls the server when there is something it has not taken in yet.
   local head; head=$(git -C "$repo" rev-parse HEAD)
   [ -z "${QUIET_SERVER:-}" ] || [ "$(cat "$state/told-server" 2>/dev/null)" != "$head" ] || return 0
@@ -218,7 +242,9 @@ PY
 open_session() {
   local row id title server dir d suffix best="" script
   server_job
+  lock
   pull || echo "WARN could not pull; using the copy already here"
+  unlock
   row=$(sessions "$1" | head -1); [ -n "$row" ] || die "no session matches '$1'; try: list $(basename "$base")"
   IFS=$'\t' read -r id title server _ <<< "$row"
   dir=${2:-}
@@ -244,6 +270,6 @@ case $cmd in
   resume) [ $# -eq 3 ] || die "usage: resume <name> <session-id>"; resume "$3" ;;
   sync) sync_back ;;
   open) [ $# -ge 3 ] || die "usage: open <name> <session name or id> [folder]"; open_session "$3" "${4:-}" ;;
-  list) pull || echo "WARN could not pull; using the copy already here"; sessions "${3:-}" ;;
+  list) lock; pull || echo "WARN could not pull; using the copy already here"; unlock; sessions "${3:-}" ;;
   *) die "unknown command $cmd" ;;
 esac

@@ -14,6 +14,8 @@
 set -uo pipefail
 umask 077
 export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+# A dead connection must not hang the job: the timer starts no new run while one is stuck.
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4" GIT_TERMINAL_PROMPT=0
 CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude}"; STATE_DIR="${STATE_DIR:-$HOME/.local/state}"; GH="${GH_BIN:-gh}"
 mkdir -p "$STATE_DIR"; STATE="$STATE_DIR/claude-backup-alerted"; touch "$STATE"; REPORTED="$STATE_DIR/claude-backup-reported"
 MB=1048576; ALERT_MB="${ALERT_MB:-40}"; PART_MB="${PART_MB:-40}"; big=(); rc=0
