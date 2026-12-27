@@ -61,9 +61,16 @@ machine's own `~/.claude`:
     echo user@host > ~/claude-servers/<name>/ssh-host      # optional
     cd <local project folder> && claude-server-session.sh resume <name> <session-id>
 
-It forks the session (new id), runs Claude with its own config folder (log in there once), and on exit sends the fork
+Or, with `assets/continue-server-session.md` installed as a skill, tell Claude "continue <session> from <name>".
+The script forks the session (new id), runs Claude with its own config folder (log in there once), and on exit sends the fork
 back under the source machine's folder name. `claude-server-session.sh sync <name>` retries a send. On the source
 machine, run the backup job (or wait), then `claude --resume <new id>` in the original project folder.
+
+## Fixing the backup job
+If an issue on this repo says the job failed: read `~/.local/state/claude-backup.log`, fix the cause, run
+`~/.local/bin/claude-backup.sh`, and check `git -C ~/.claude status -sb`. Never rebase, stash, reset or checkout in
+`~/.claude`, and never force-push `main`. Files named `*.from-remote-*` are second copies of a session that changed on
+two machines; nothing has to be done with them.
 
 ## Cautions
 - Never run the same session on two machines at once: their histories diverge. Stop it on the source first.

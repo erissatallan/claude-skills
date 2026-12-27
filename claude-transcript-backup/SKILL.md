@@ -80,11 +80,21 @@ copy `<id>.jsonl` (and its `<id>/` folder) under the encoded name of the local f
 `claude --resume <id>` there. Never run one session on two machines at once; their histories diverge.
 
 ## Continuing a server's session on another machine
-When the server is unreachable (or just inconvenient), use `scripts/claude-server-session.sh` on the other machine:
-`resume <name> <id>` and `sync <name>` (setup in its header and in `RESTORE.md`). GitHub is the only transport, so a
-file never arrives twice by two routes; `ssh` only tells the server to run its job now. It needs `claude-backup.sh`
-on the server (the version that pulls) and write access to that repo from both sides. It does not send back
+On the other machine, `scripts/claude-server-session.sh` (setup in its header). The user should not have to type
+commands: install the script to `~/.local/bin/`, `assets/continue-server-session.md` to
+`~/.claude/skills/continue-server-session/SKILL.md`, and on macOS `assets/com.user.claude-server-sync.plist` to
+`~/Library/LaunchAgents/` (replace USER), which retries unsent work hourly and notifies after a day. GitHub is the only
+transport; `ssh` only runs the server's job, before pulling and after pushing. It does not send back
 `history.jsonl`, memory or file-history. Never point it at a redacted mirror repo.
+
+## What the server job does unattended
+`claude-backup.sh` builds merges outside the working tree and applies them as a fast-forward, so live transcripts are
+never rewritten. A session changed on both sides keeps the server's file and saves the other as
+`<file>.from-remote-<checksum>`. Failures exit non-zero and open one GitHub issue that closes itself. If a merge cannot
+be applied, backups go to the branch `server-pending`. Each run pushes a `heartbeat` branch; put
+`assets/heartbeat.yml` in the backup repo's `.github/workflows/` to be told when the machine goes silent. On Linux
+install `assets/claude-backup-alert.service` beside the timer units. Keep the commit subject
+`Sessions continued on <host>`: the server uses it to recognise incoming parts.
 
 ## Report to the user
 What is backed up and what is excluded, the secret-scan counts, the schedule and next run time, the log path, the
