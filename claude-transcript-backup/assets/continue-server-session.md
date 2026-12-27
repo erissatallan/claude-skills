@@ -1,11 +1,11 @@
 ---
 name: continue-server-session
-description: Continue a Claude Code session that lives on one of the user's servers, on this machine, and keep the send-back working. Use whenever the user says "continue <session> from <server>", "resume <session> from inception-01", "pick up <session> from the server", "what sessions are on <server>", or "fix the <server> session sync".
+description: Continue a Claude Code session that lives on one of the user's servers, on this machine, and keep the send-back working. Use whenever the user says "continue <session> from <server>", "resume <session> from <machine>", "pick up <session> from the server", "what sessions are on <server>", or "fix the <server> session sync".
 ---
 
 # Continue a server's session here
 
-Servers are folders in `~/claude-servers/` (`inception01` = the machine inception-01: match names ignoring punctuation).
+Servers are folders in `~/claude-servers/` (match the machine name the user says against the folder names, ignoring punctuation).
 
 - **Continue:** run `~/.local/bin/claude-server-session.sh open <server> "<session name>"`. It opens a new Terminal
   window with the session; do not try to resume it inside this conversation. Tell the user which session opened, in
