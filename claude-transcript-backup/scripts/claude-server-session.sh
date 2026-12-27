@@ -152,6 +152,8 @@ send() { # <local file> <server folder> <path inside that folder>
 
 sync_back() {
   local mac server f id rel
+  # Have the server commit its newest lines first. The hourly retry does this only after a failed attempt.
+  [ -n "${QUIET_SERVER:-}" ] && [ ! -f "$state/failing-since" ] || server_job
   pull || die "cannot pull $repo; nothing sent. Check the network or resolve it by hand"
   while IFS=$'\t' read -r mac server _ <&3; do
     for f in "$conf/projects/$mac"/*.jsonl; do
