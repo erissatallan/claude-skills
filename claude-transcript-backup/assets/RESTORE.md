@@ -52,7 +52,20 @@ Ask the owner first, and do not overwrite files this machine already has without
    asking the owner for the values. Sign in again to servers that use OAuth.
 7. Text shown as `[REDACTED...]` in any restored file must be filled in again.
 
+## Working on this machine's sessions elsewhere, and sending them back
+Only for a repo whose source machine runs `claude-backup.sh` (it pulls). A redacted mirror does not: never push to it.
+Use `claude-server-session.sh` from the `claude-transcript-backup` skill. It keeps these sessions out of the new
+machine's own `~/.claude`:
+
+    git clone REPO_URL ~/claude-servers/<name>/repo
+    echo user@host > ~/claude-servers/<name>/ssh-host      # optional
+    cd <local project folder> && claude-server-session.sh resume <name> <session-id>
+
+It forks the session (new id), runs Claude with its own config folder (log in there once), and on exit sends the fork
+back under the source machine's folder name. `claude-server-session.sh sync <name>` retries a send. On the source
+machine, run the backup job (or wait), then `claude --resume <new id>` in the original project folder.
+
 ## Cautions
 - Never run the same session on two machines at once: their histories diverge. Stop it on the source first.
-- Do not push from this machine into the repo unless the owner asks; the source machine's job pushes to it.
+- Do not push from this machine into the repo except through `claude-server-session.sh`.
 - Transcripts can include private and client material. Keep the clone private.

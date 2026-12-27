@@ -79,6 +79,13 @@ every character that is not a letter or digit replaced by `-` (`/home/a/proj` â†
 copy `<id>.jsonl` (and its `<id>/` folder) under the encoded name of the local folder you will launch from, then run
 `claude --resume <id>` there. Never run one session on two machines at once; their histories diverge.
 
+## Continuing a server's session on another machine
+When the server is unreachable (or just inconvenient), use `scripts/claude-server-session.sh` on the other machine:
+`resume <name> <id>` and `sync <name>` (setup in its header and in `RESTORE.md`). GitHub is the only transport, so a
+file never arrives twice by two routes; `ssh` only tells the server to run its job now. It needs `claude-backup.sh`
+on the server (the version that pulls) and write access to that repo from both sides. It does not send back
+`history.jsonl`, memory or file-history. Never point it at a redacted mirror repo.
+
 ## Report to the user
 What is backed up and what is excluded, the secret-scan counts, the schedule and next run time, the log path, the
 alert rule, linger status, the cleanup setting, any file already split, and, if redacting, that redaction is
