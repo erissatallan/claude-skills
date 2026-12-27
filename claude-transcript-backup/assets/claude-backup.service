@@ -1,7 +1,11 @@
 [Unit]
 Description=Back up Claude Code conversations to git
 OnFailure=claude-backup-alert.service
+StartLimitIntervalSec=2h
+StartLimitBurst=5
 
 [Service]
 Type=oneshot
+Restart=on-failure
+RestartSec=15min
 ExecStart=/bin/bash -c 'mkdir -p %h/.local/state && %h/.local/bin/claude-backup.sh >> %h/.local/state/claude-backup.log 2>&1'

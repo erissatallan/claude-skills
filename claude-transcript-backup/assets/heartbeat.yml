@@ -1,0 +1,32 @@
+# Runs on GitHub, so it still works when the backed-up machine is off. Put it in .github/workflows/ of the backup repo.
+name: heartbeat
+on:
+  schedule: [{cron: '30 */6 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read, issues: write}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MAX_HOURS: 14
+      SILENT: "Backup machine silent: no run has reached GitHub"
+      UNSENT: "Backup machine could not open its own alerts"
+    steps:
+      - run: |
+          line=$(gh api "repos/$GH_REPO/commits/heartbeat" --jq '.commit.committer.date + "\t" + .commit.message')
+          at=${line%%$'\t'*}; msg=${line#*$'\t'}
+          hours=$(( ($(date +%s) - $(date -d "$at" +%s)) / 3600 ))
+          echo "last run $at, $hours h ago: $msg"
+          # flag <true|false> <title> <body>: open the issue if true and none is open; close it if false.
+          flag() {
+            n=$(gh issue list --state open --limit 200 --json number,title | jq -r --arg t "$2" '.[] | select(.title==$t) | .number' | head -1)
+            if [ "$1" = true ]; then [ -n "$n" ] || gh issue create --title "$2" --body "$3"
+            elif [ -n "$n" ]; then gh issue close "$n" --comment "Solved by itself."; fi
+          }
+          flag "$([ "$hours" -ge "$MAX_HOURS" ] && echo true || echo false)" "$SILENT" \
+            "Last run: $at. The machine is off, offline, or its timer stopped. Backups start again by themselves once it is back. If it is on, open Claude Code there and say: fix the backup job, see ~/.claude/RESTORE.md"
+          flag "$([ "$msg" != ok ] && echo true || echo false)" "$UNSENT" \
+            "$msg. Open Claude Code on that machine and say: fix the backup job, see ~/.claude/RESTORE.md"
