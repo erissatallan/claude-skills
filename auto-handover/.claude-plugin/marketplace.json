@@ -1,0 +1,1 @@
+{ "name": "auto-handover", "owner": { "name": "erissatallan" }, "plugins": [ { "name": "auto-handover", "source": "./" } ] }
