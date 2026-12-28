@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 // The successor sends exactly this, and only this mod acts on it, once it has taken over.
 const DONE = 'HANDOVER COMPLETE'
 // Kept equal to plugin.json: recorded for each session, so it shows what a session has loaded, not what is on disk.
-export const VERSION = '0.3.0'
+export const VERSION = '0.4.0'
 const TICK = 15_000
 // How long the old session must have had nothing to do before it closes.
 const SETTLE = 30_000
@@ -79,7 +79,7 @@ const ASK = "This session is almost out of context. Write a markdown file to inc
 
 function instructions(script: string, tokens: number, sessionId: string, name: string, graceMinutes: number): string {
   return [
-    `Context is at ${Math.round(tokens / 1000)}k tokens. Hand this work to a successor session now, without waiting for the person. Finish only the step in progress first.`,
+    `Context is at ${Math.round(tokens / 1000)}k tokens. Hand this work to a successor session now, without waiting for the person.`,
     '',
     ASK,
     '',
@@ -228,10 +228,13 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('session.measure', async ($, e, next) => {
+  // Asked only as a turn ends, so never in the middle of work, however far past the limit the turn went.
+  // An interrupted or failed turn is not an end: the person is about to say something, or the work goes on.
+  on('turn.complete', async ($, e, next) => {
     const done = await next(e)
-    const tokens = e.context.tokens
-    if (!e.changed.includes('context') || tokens === undefined || tokens < limit) return done
+    if (e.agentId !== undefined || e.reason !== 'answer') return done
+    const tokens = (await $.session.usage()).context.tokens
+    if (tokens === undefined || tokens < limit) return done
     const h = await load($)
     const now = await $.clock.now()
     const mayRetry = h?.phase === 'failed' && (h.tries ?? 0) < MAX_TRIES && now >= (h.retryAt ?? 0)
@@ -243,7 +246,7 @@ export const register: Register = (on, options) => {
     const id = await $.session.id()
     const named = await $.process.run(['bash', script, '--name', id]).catch(() => undefined)
     const name = named?.exitCode === 0 ? named.stdout.trim() : ''
-    void $.prompt.submit({ text: instructions(script, tokens, id, name, graceMs / 60_000), wait: false })
+    void $.prompt.submit({ text: instructions(script, tokens, id, name, graceMs / 60_000) })
     watch($, quietMs, graceMs)
     return done
   })

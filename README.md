@@ -11,7 +11,7 @@ Personal skills for Claude Code and Claude.ai.
 
 | Mod | What it does |
 |---|---|
-| [auto-handover](auto-handover/hooks/register.ts) | At 350k tokens a session writes a handover file, starts its successor and answers its questions. The old session closes only after the successor's exact confirmation and ten quiet minutes, never with work running, a message unread or text in its input box; `/keep-open` keeps it. A failed start is reported and tried again; a second successor is refused. Install: `claude plugin marketplace add ~/claude-skills/auto-handover`, then `claude plugin install auto-handover@auto-handover`. Running sessions pick up a new version with `/reload-plugins`. |
+| [auto-handover](auto-handover/README.md) | Once a turn ends past 350k tokens, the session writes a handover file and starts its successor. The old session closes only after the successor's exact confirmation and ten quiet minutes. Command: `/keep-open`. |
 
 ## Install (Claude Code)
 

@@ -1,9 +1,9 @@
 {
   "name": "auto-handover",
-  "version": "0.3.0",
-  "description": "At a context limit the session writes a handover, opens its successor, answers its questions, and closes once the successor confirms",
+  "version": "0.4.0",
+  "description": "Past a context limit, once its turn has ended, the session writes a handover, opens its successor, answers its questions, and closes once the successor confirms",
   "userConfig": {
-    "tokens": { "type": "number", "title": "Hand over at this many context tokens", "description": "Values under 100000 need allowLow", "default": 350000 },
+    "tokens": { "type": "number", "title": "Hand over at the end of the turn that passes this many context tokens", "description": "Values under 100000 need allowLow", "default": 350000 },
     "allowLow": { "type": "boolean", "title": "Allow a limit under 100000 (testing only)", "description": "A low limit makes each successor hand over at once", "default": false },
     "graceMinutes": { "type": "number", "title": "Close the old session this many quiet minutes after the confirmation", "description": "Typing or sending a prompt starts the wait again; text in the input box holds it", "default": 10 },
     "quietMinutes": { "type": "number", "title": "Remind me after this many quiet minutes without a confirmation", "description": "The old session stays open", "default": 60 }

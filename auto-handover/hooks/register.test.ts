@@ -29,13 +29,19 @@ function session(on: On, stored?: Record<string, unknown>, isSlow = false) {
   on('prompt.edit', (_, e) => { w.draft = e.inputText; return { text: w.draft, cursor: 0 } as any })
   on('prompt.change', (_, e) => { w.draft = e.text; return { text: e.text } as any })
   on('session.start', (_, e) => ({ cwd: e.cwd }) as any)
-  on('session.measure', (_, e) => ({ changed: e.changed }) as any)
+  on('session.usage', () => ({ value: { context: { tokens } } }) as any)
+  on('turn.complete', () => ({ text: 'ok' }) as any)
   on('session.receive', (_, e) => ({ text: e.text }) as any)
   on('prompt.submit', (_, e) => { w.prompts.push(e.text); return { text: e.text } as any })
   on('classic.Stop', () => ({}) as any)
   return w
 }
-const measure = ($: any, tokens = 360_000) => $.session.measure({ changed: ['context'], context: { tokens }, rateLimits: {}, cost: {} })
+let tokens = 0
+// A turn ends with this much context.
+const measure = ($: any, size = 360_000, more = {}) => {
+  tokens = size
+  return $.turn.complete({ turnId: 't', reason: 'answer', answer: 'ok', isAborted: false, durationMs: 1, ...more })
+}
 const start = ($: any) => $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 const spawn = ($: any) => $.tool.call({ tool: 'Bash', command: "bash '/m/scripts/spawn-successor.sh' 'job-2' '/p/HANDOVER_job-2.md' 'old-session'" })
 // The message arrives, then reaches the model.
@@ -224,5 +230,13 @@ test('text that appears at the very last look stops the close', async ($, on) =>
 
 test('records the version each session has loaded', async ($, on) => {
   mock.clock(on); const w = session(on); await start($)
-  expect(w.store.get(`loaded:${ID}`).version).toBe('0.3.0')
+  expect(w.store.get(`loaded:${ID}`).version).toBe('0.4.0')
+})
+
+test('asks only when a main turn has ended with an answer', async ($, on) => {
+  const clock = mock.clock(on), w = session(on)
+  tokens = 700_000; await clock.advance(MIN); expect(w.prompts.length).toBe(0)
+  await measure($, 700_000, { agentId: 'a1' }); await measure($, 700_000, { reason: 'aborted' }); await measure($, 700_000, { reason: 'error' })
+  await clock.settle(); expect(w.prompts.length).toBe(0)
+  await measure($, 700_000); await clock.settle(); expect(w.prompts.length).toBe(1)
 })
