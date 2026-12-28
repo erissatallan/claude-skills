@@ -12,10 +12,10 @@ const peer = (body: string, name = 'job-2', pid = '222') =>
 function session(on: On, stored?: Record<string, unknown>, isSlow = false) {
   // The write without the confirmation lands last, as it did in a live test.
   const lag = async (turns: number) => { for (let i = 0; isSlow && i < turns; i++) await Promise.resolve() }
-  const w = { status: 'idle' as 'idle' | 'busy', draft: '', bash: '', exits: 0, told: [] as string[], prompts: [] as string[], store: new Map<string, any>() }
+  const w = { status: 'idle' as 'idle' | 'busy', draft: '', typeOnDone: false, status_line: undefined as string | undefined, bash: '', exits: 0, told: [] as string[], prompts: [] as string[], store: new Map<string, any>() }
   if (stored) w.store.set(KEY, stored)
   on('store.get', async (_, e) => { const value = w.store.get(e.key); await lag(20); return { value } as any })
-  on('store.set', async (_, e) => { await lag((e.value as any).confirmedAt ? 1 : 500); w.store.set(e.key, e.value); return { value: undefined } as any })
+  on('store.set', async (_, e) => { await lag((e.value as any).confirmedAt ? 1 : 500); w.store.set(e.key, e.value); if (w.typeOnDone && (e.value as any).done) w.draft = 'just now'; return { value: undefined } as any })
   on('session.id', () => ({ value: ID }))
   on('session.info', () => ({ value: { transcriptPath: '', platform: 'macos', state: { status: w.status } } }) as any)
   on('prompt.read', () => ({ value: { text: w.draft, cursor: 0 } }) as any)
@@ -23,6 +23,11 @@ function session(on: On, stored?: Record<string, unknown>, isSlow = false) {
   on('ui.toast', () => ({ value: undefined }) as any)
   on('command.run', (_, e) => { if (e.command === 'exit') w.exits += 1; return { text: '' } as any })
   on('tool.call', (_, e) => (e.tool === 'Bash' ? { result: { stdout: w.bash, stderr: '', interrupted: false } } : { result: {} }) as any)
+  on('store.delete', (_, e) => { w.store.delete(e.key); return { value: undefined } as any })
+  on('command.register', (_, e) => ({ value: { command: e.name } }) as any)
+  on('ui.status', (_, e) => { w.status_line = (e as any).text; return { value: undefined } as any })
+  on('prompt.edit', (_, e) => { w.draft = e.inputText; return { text: w.draft, cursor: 0 } as any })
+  on('prompt.change', (_, e) => { w.draft = e.text; return { text: e.text } as any })
   on('session.start', (_, e) => ({ cwd: e.cwd }) as any)
   on('session.measure', (_, e) => ({ changed: e.changed }) as any)
   on('session.receive', (_, e) => ({ text: e.text }) as any)
@@ -30,7 +35,7 @@ function session(on: On, stored?: Record<string, unknown>, isSlow = false) {
   on('classic.Stop', () => ({}) as any)
   return w
 }
-const measure = ($: any, tokens = 320_000) => $.session.measure({ changed: ['context'], context: { tokens }, rateLimits: {}, cost: {} })
+const measure = ($: any, tokens = 360_000) => $.session.measure({ changed: ['context'], context: { tokens }, rateLimits: {}, cost: {} })
 const start = ($: any) => $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 const spawn = ($: any) => $.tool.call({ tool: 'Bash', command: "bash '/m/scripts/spawn-successor.sh' 'job-2' '/p/HANDOVER_job-2.md' 'old-session'" })
 // The message arrives, then reaches the model.
@@ -42,20 +47,20 @@ const running = { at: 0, lastContact: 0, done: false, phase: 'started', successo
 
 test('a normal handover: asks once, starts, closes after an exact confirmation', async ($, on) => {
   const clock = mock.clock(on), w = session(on)
-  await measure($, 299_000); expect(w.prompts.length).toBe(0)
+  await measure($, 349_000); expect(w.prompts.length).toBe(0)
   await measure($); await measure($); await clock.settle(); expect(w.prompts.length).toBe(1)
   expect(w.prompts[0]).toContain('Your session name is job-1')
   w.bash = 'SUCCESSOR STARTED job-2 pid 222\n'; await spawn($)
   expect(w.store.get(KEY).phase).toBe('started'); expect(w.store.get(KEY).pid).toBe('222')
   await clock.advance(5 * MIN); expect(w.exits).toBe(0)
   await say($, peer('What is still in flight?')); await clock.advance(5 * MIN); expect(w.exits).toBe(0)
-  await say($, peer('HANDOVER COMPLETE')); await clock.advance(2 * MIN)
+  await say($, peer('HANDOVER COMPLETE')); await clock.advance(12 * MIN)
   expect(w.exits).toBe(1); expect(w.store.get(KEY).done).toBe(true)
 })
 
 test('the note Claude Code adds after a message does not hide the confirmation', async ($, on) => {
   const clock = mock.clock(on), w = session(on, running)
-  await start($); await say($, peer('HANDOVER COMPLETE' + NOTE)); await clock.advance(2 * MIN)
+  await start($); await say($, peer('HANDOVER COMPLETE' + NOTE)); await clock.advance(12 * MIN)
   expect(w.exits).toBe(1)
 })
 
@@ -79,7 +84,7 @@ test('a mention, another sender or a quoted wrapper does not close', async ($, o
 
 test('a renamed successor is known by its process', async ($, on) => {
   const clock = mock.clock(on), w = session(on, running)
-  await start($); await say($, peer('HANDOVER COMPLETE', 'renamed')); await clock.advance(2 * MIN)
+  await start($); await say($, peer('HANDOVER COMPLETE', 'renamed')); await clock.advance(12 * MIN)
   expect(w.exits).toBe(1)
 })
 
@@ -94,7 +99,7 @@ test('waits while busy, with background work, an unread message or a draft', asy
   await clock.advance(10 * MIN); expect(w.exits).toBe(0)
   await $.prompt.submit({ text: 'x', origin: { kind: 'peer' }, wait: false } as any)
   w.draft = 'half a sentence'; await clock.advance(10 * MIN); expect(w.exits).toBe(0)
-  w.draft = ''; await clock.advance(2 * MIN); expect(w.exits).toBe(1)
+  w.draft = ''; await clock.advance(12 * MIN); expect(w.exits).toBe(1)
 })
 
 test('a failed start tells the person, tries again later, and stops after three', async ($, on) => {
@@ -146,7 +151,7 @@ test('a confirmation survives the prompt hook that runs at the same moment', asy
   const text = peer('HANDOVER COMPLETE')
   await Promise.all([$.session.receive({ origin: { kind: 'peer' }, text } as any), $.prompt.submit({ text, origin: { kind: 'peer' }, wait: false } as any)])
   expect(w.store.get(KEY).confirmedAt).toBeDefined()
-  await clock.advance(2 * MIN); expect(w.exits).toBe(1)
+  await clock.advance(12 * MIN); expect(w.exits).toBe(1)
 })
 
 test('a short turn between two checks starts the quiet time again', async ($, on) => {
@@ -156,4 +161,68 @@ test('a short turn between two checks starts the quiet time again', async ($, on
   await $.classic.Stop({ stop_hook_active: false, background_tasks: [] } as any)
   await clock.advance(29_000); expect(w.exits).toBe(0)
   await clock.advance(31_000); expect(w.exits).toBe(1)
+})
+
+const type = ($: any, text: string) => $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text })
+const clear = ($: any) => $.prompt.change({ text: '', cursor: 0, origin: { kind: 'clear' } })
+// Confirmed, and one check past it.
+async function confirmed($: any, on: On) {
+  const clock = mock.clock(on), w = session(on, running)
+  await start($); await clock.advance(MIN); await say($, peer('HANDOVER COMPLETE'))
+  return { clock, w }
+}
+
+test('waits ten minutes after the confirmation and says so', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  expect(w.status_line).toContain('closes in 10 min'); expect(w.status_line).toContain('/keep-open')
+  await clock.advance(9.5 * MIN); expect(w.exits).toBe(0); expect(w.status_line).toContain('in 1 min')
+  await clock.advance(MIN); expect(w.exits).toBe(1)
+})
+
+test('text typed at minute 9 holds it, and clearing starts ten minutes again', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  await clock.advance(9 * MIN); await type($, 'wait'); await clock.advance(5 * MIN); expect(w.exits).toBe(0)
+  await clear($); await clock.advance(9.5 * MIN); expect(w.exits).toBe(0)
+  await clock.advance(MIN); expect(w.exits).toBe(1)
+})
+
+test('text left for an hour is never lost, even a space, even while no box is drawn', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  await type($, ' '); await clock.advance(60 * MIN); expect(w.exits).toBe(0)
+  await type($, 'half a prompt'); w.draft = ''; await clock.advance(60 * MIN); expect(w.exits).toBe(0)
+  expect(w.status_line).toContain('once the input box has been empty')
+})
+
+test('text typed and cleared between two checks starts the wait again', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  await clock.advance(9.5 * MIN); await type($, 'x'); await clear($)
+  await clock.advance(9 * MIN); expect(w.exits).toBe(0)
+  await clock.advance(1.5 * MIN); expect(w.exits).toBe(1)
+})
+
+test('a prompt sent during the wait starts it again; a message from a session does not', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  await clock.advance(9 * MIN); await $.prompt.submit({ text: 'one more thing', origin: { kind: 'composer' }, wait: false } as any)
+  await clock.advance(9 * MIN); expect(w.exits).toBe(0)
+  await say($, peer('thanks')); await clock.advance(1.5 * MIN); expect(w.exits).toBe(1)
+})
+
+test('/keep-open keeps it open, and off lets it close', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  const run = (args: string) => $.command.run({ command: 'keep-open', args, origin: { kind: 'composer' }, presentation: {} } as any)
+  expect((await run('') as any).text).toContain('stays open')
+  await clock.advance(300 * MIN); expect(w.exits).toBe(0); expect(w.status_line).toBe(undefined)
+  await run('off'); await clock.advance(9.5 * MIN); expect(w.exits).toBe(0)
+  await clock.advance(MIN); expect(w.exits).toBe(1)
+})
+
+test('text that appears at the very last look stops the close', async ($, on) => {
+  const { clock, w } = await confirmed($, on)
+  w.typeOnDone = true
+  await clock.advance(11 * MIN); expect(w.exits).toBe(0); expect(w.store.get(KEY).done).toBe(false)
+})
+
+test('records the version each session has loaded', async ($, on) => {
+  mock.clock(on); const w = session(on); await start($)
+  expect(w.store.get(`loaded:${ID}`).version).toBe('0.3.0')
 })
