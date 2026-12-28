@@ -1,10 +1,10 @@
 {
   "name": "auto-handover",
-  "version": "0.1.0",
-  "description": "At a context limit the session writes a handover, opens its successor, answers its questions, then closes",
+  "version": "0.2.0",
+  "description": "At a context limit the session writes a handover, opens its successor, answers its questions, and closes once the successor confirms",
   "userConfig": {
     "tokens": { "type": "number", "title": "Hand over at this many context tokens", "description": "Values under 100000 need allowLow", "default": 300000 },
     "allowLow": { "type": "boolean", "title": "Allow a limit under 100000 (testing only)", "description": "A low limit makes each successor hand over at once", "default": false },
-    "quietMinutes": { "type": "number", "title": "Close the old session after this many minutes of silence", "description": "Used when the successor never says it is done", "default": 60 }
+    "quietMinutes": { "type": "number", "title": "Remind me after this many quiet minutes without a confirmation", "description": "The old session stays open", "default": 60 }
   }
 }

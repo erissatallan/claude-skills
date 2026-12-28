@@ -7,6 +7,12 @@ Personal skills for Claude Code and Claude.ai.
 | [portfolio-project-course](portfolio-project-course/SKILL.md) | Researches and designs a few portfolio projects that prove competence in a target area, verifies every tool, licence and price online, then turns them into a self-paced course with a progress-tracking page. |
 | [claude-transcript-backup](claude-transcript-backup/SKILL.md) | Backs up Claude Code conversation transcripts to a private GitHub repo on a schedule (systemd timer, cron or launchd), keeps credentials out, alerts on files near GitHub's size limit, and writes a restore guide so a Claude session on another machine can resume them. |
 
+## Mods (Claude Code)
+
+| Mod | What it does |
+|---|---|
+| [auto-handover](auto-handover/hooks/register.ts) | At 300k tokens a session writes a handover file, starts its successor and answers its questions. The old session closes only after the successor's exact confirmation, and only once it has no work, message or draft left. A failed start is reported and tried again; a second successor is refused. Install: `claude plugin marketplace add ~/claude-skills/auto-handover`, then `claude plugin install auto-handover@auto-handover`. Running sessions pick up a new version with `/reload-plugins`. |
+
 ## Install (Claude Code)
 
 ```bash
