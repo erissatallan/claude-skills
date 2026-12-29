@@ -1,0 +1,9 @@
+{
+  "site": { "name": "Example Co", "origin": "https://www.your-domain.tld", "image": "/og.jpg" },
+  "pages": {
+    "/": { "fullTitle": "What you do, for whom, in under 60 characters.", "description": "One or two plain sentences, under 160 characters, naming the offer and the place." },
+    "/services": { "title": "What this page is about", "description": "A different sentence for every page." },
+    "/contact": { "title": "Book a call", "description": "What happens on the call and what the visitor leaves with." },
+    "/404": { "title": "Page not found", "description": "This page does not exist." }
+  }
+}
