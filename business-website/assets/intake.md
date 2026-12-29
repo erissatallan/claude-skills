@@ -3,7 +3,12 @@ Date · Who answered · Everyone who has a say
 
 | Question | Answer | Source |
 |---|---|---|
+| What is the site for? | | |
 | Who lands here, and from where? | | |
+| Colours: logo and brand colours to keep, colours to avoid | | |
+| Light, dark or no preference | | |
+| Feel, in three words | | |
+| Pages and features it must have; languages; who updates it | | |
 | Best customer (type, size, place) | | |
 | The one next step we want | | |
 | What they must believe by the end (one sentence) | | |

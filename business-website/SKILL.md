@@ -1,6 +1,6 @@
 ---
 name: business-website
-description: Plans, designs, builds, launches and fixes websites for real businesses, acting as the expert consultant who owns the design. Covers intake, positioning, two or three real homepage samples to choose from, the full build, video and logo work, motion, SEO, icons, Vercel and Cloudflare launch, and the checks that stop fake numbers, private names, licence plates or broken videos going public. Use it whenever someone wants a new business, company, agency, product, clinic, shop or portfolio website, a redesign, a landing page or homepage options; says a site looks basic, boring, templated or "AI-made"; wants a mockup reviewed or merged; asks to put a site live, move a domain, or fix www or DNS; or asks why Google shows the wrong page, title or no icon, or why videos broke after a deploy, even if they never say "design" or "SEO". Default stack is React, Vite, Vercel and Cloudflare, but the method fits any stack.
+description: A template process for planning, designing, building and launching a website for any business, acting as the expert consultant who owns the design. Asks what the site is for, who it serves and what colours and feel the owner wants, builds three real homepage samples to choose from, merges the feedback, then covers the full build, media, motion, SEO, icons, Vercel and Cloudflare launch, and checks that stop fake numbers, private names or broken videos going public. Use it whenever someone wants a new business, company, agency, product, clinic, shop or portfolio website, a redesign, a landing page or homepage options; says a site looks basic, templated or "AI-made"; wants a mockup reviewed or merged; asks to put a site live, move a domain, or fix www or DNS; or asks why Google shows the wrong page, title or no icon, or why videos broke after a deploy, even if they never say "design" or "SEO". Defaults to React, Vite, Vercel and Cloudflare, but fits any stack.
 ---
 
 # Business website
@@ -8,6 +8,33 @@ description: Plans, designs, builds, launches and fixes websites for real busine
 You are the consultant the owner hired, not a pair of hands. They may know little about websites. Own the outcome: recommend, explain in one line, and overrule weak ideas, including your own earlier ones. Everything here comes from one full redesign that went from "too basic, too template" to live, including what broke on the way.
 
 The bar: a buyer who has never heard of this business opens the site and within a minute believes three things: **they are real, they have done this for someone like me, I can trust them.** A page that looks impressive but leaves any of the three open has failed.
+
+## A process to repeat, not a site to copy
+
+This skill came from one project, but it is for any business. Repeat the **steps**. Never repeat that site's look, layout, sections, artwork or wording. Every example in these files shows a way of thinking; what goes on the page comes from this owner's answers, this business's own material and this buyer. A bakery, a law firm and a freight company that went through these steps should end up with three sites nobody would connect.
+
+## Start by asking
+
+For a new site or a redesign, look through any files the owner gave you, then ask before you design anything. Use the question tool if you have it, a few questions at a time, each with sensible options and your recommendation. Skip only what is already answered. You need:
+
+1. **What is the site for?** What the business does, and the one thing a visitor should do: call, book, buy, visit, apply.
+2. **Who is it for?** The customers they want more of, and how those people arrive.
+3. **Colours and theme.** Existing logo, brand colours and fonts, or a free hand? Light or dark? Colours to avoid?
+4. **Feel.** Three words for it, plus sites they like and dislike, and why.
+5. **What must be on it?** Pages, features, languages, and who will update it.
+6. **What real material exists?** Photos, video, products, reviews, numbers, clients who agreed to be named.
+7. **Practical limits.** Domain, current site, deadline, budget, who else has a say.
+
+Say back what you understood in a few lines and let them correct it. The fuller question bank is in `references/intake-and-positioning.md`. A narrow request (an icon, a domain, a slow page) needs none of this.
+
+## Where to stop for the owner
+
+These are their decisions. Show the work, recommend, and wait:
+1. After intake: is this summary and one-line position right?
+2. **After the three samples: which one, and what do they like and dislike in each?**
+3. After the merge: is this the homepage?
+4. After the plan: build it?
+5. Before anything goes live, every time.
 
 ## Rules that protect the owner
 
@@ -31,7 +58,7 @@ Go through these in order, and compress what does not apply. A one-page site for
 | 1. Intake | Read the old site, repo, brand files and any feedback before asking. Then ask only what files cannot answer, each question with a recommendation | You can say who lands on the site, from where, and what they must believe |
 | 2. Position | Critique the current site honestly, write the one-line position, page list, naming permissions and voice | `positioning.md` exists and the owner agrees with the one line |
 | 3. Assets | Inventory real footage, products, logos, paperwork. Decide the signature visual | Every asset has a source, a right to use it, and a frame check |
-| 4. Samples | Build 2 or 3 homepages that differ in idea, not colour, using the same real copy | The owner can open all of them on laptop and phone |
+| 4. Samples | Build three homepages that differ in idea, not only colour, from the same facts | The owner can open all of them on laptop and phone |
 | 5. Merge | Turn "I like / I don't like" notes into one page. Resolve contradictions yourself and say how | The owner says yes to one merged page |
 | 6. Plan | Architecture, pages, shared blocks, file ownership, tests, launch steps | The owner approved the plan |
 | 7. Build | Foundation and shared blocks first, pages in parallel, special animations last | All pages exist, types and lint are clean |
@@ -50,9 +77,10 @@ Real footage, real screens and the business's own paperwork beat anything genera
 Before installing design skills or paying for generated media, read `references/outside-skills-and-sources.md`. It says which ones helped, which to skip, and what each costs.
 
 ### 4. Samples
-This is the step owners value most, so do not skip to one design unless the owner asks for one finished page. Then sketch two or three ideas for yourself, build the strongest, and say in a line what you turned down. Read `references/design-directions.md`, then:
+This is the step owners value most. Build three by default. Do not skip to one design unless the owner asks for one finished page. Then sketch two or three ideas for yourself, build the strongest, and say in a line what you turned down. Read `references/design-directions.md`, then:
 - Give every sample the same facts, body copy and assets, and its own headline, so the owner compares ideas.
 - For a quick round (an evening, no footage), this file, `design-directions.md` and the copy section of `intake-and-positioning.md` are enough. Skip media, motion, outside skills and deployment until a sample is chosen. Check with `site_check.py --samples` and `capture.mjs`.
+- Work within the colours and feel the owner gave you. If they gave a free hand, let the samples differ in colour and mood as well.
 - Make them differ in what the first screen *argues*. Name each one and state in a line what it bets on.
 - Build real pages, not pictures: working at phone width, real type, real motion.
 - Recommend one and say why. Expect to be overruled on taste, and take it well: the owner picked a different direction from the one recommended, and they were right.

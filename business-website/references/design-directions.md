@@ -1,8 +1,8 @@
 # Design directions: samples, feedback, taste
 
-Contents: [Why samples](#why-two-or-three-samples) · [Making them differ](#make-them-differ-in-the-bet) · [Brief](#the-shared-brief) · [Signature visual](#the-signature-visual) · [Generic tells](#tells-of-a-generic-page) · [Type, colour, space](#type-colour-space) · [Presenting](#presenting-the-samples) · [Merging](#merging-feedback) · [Someone else's mockup](#reviewing-someone-elses-mockup)
+Contents: [Why samples](#why-three-samples) · [Making them differ](#make-them-differ-in-the-bet) · [Brief](#the-shared-brief) · [Signature visual](#the-signature-visual) · [Generic tells](#tells-of-a-generic-page) · [Type, colour, space](#type-colour-space) · [Presenting](#presenting-the-samples) · [Merging](#merging-feedback) · [Someone else's mockup](#reviewing-someone-elses-mockup)
 
-## Why two or three samples
+## Why three samples
 Owners cannot describe the site they want, but they can point. Three real pages turned "make it world-class" into a page of precise notes in one evening. One design invites polite edits; three invite a decision. More than three splits attention.
 
 Both rounds in the source project worked this way: three for the original look, and three again weeks later when the homepage's message changed.
@@ -12,11 +12,13 @@ Three colourways of one layout is one sample. Write for each: *the first screen 
 
 | Bet | First screen |
 |---|---|
-| Proof first | The product visibly working on real footage |
+| Proof first | The real product, place or finished work, as large as it deserves |
 | Their world | The paperwork, tools or place the customer already knows, improved |
 | Brand at volume | One strong idea in type and colour, motion as the hero |
-| The team at work | Several services or agents cooperating in one illustrated scene |
+| The people | Who the customer will deal with, and how they work |
 | Their structure, our look | A stakeholder's own outline, drawn in the site's identity |
+
+These are starting points. Invent the bets from this business, and do not run the same three every time.
 
 Useful constraints borrowed from Scrollcraft: pick page structures that exclude each other, give each page one signature move that exists nowhere else, and engineer one peak rather than three.
 
@@ -32,7 +34,7 @@ Practical set-up:
 With parallel helpers, follow `assets/builder-brief.md`: each touches only its own files, copies a shared component's markup rather than editing it, saves screenshots to its own folder, and does not commit, deploy, or run a build that shares an output folder.
 
 ## The signature visual
-Ask: *what does this customer already look at every day, and what does our work do to it?* Then draw that.
+Ask: *what does this customer already look at every day, and what does our work do to it?* Then draw, photograph or film that. It can be an object, a place, a material, a sound turned into a shape, or the finished product itself. Paperwork is only one answer.
 
 In the source project the hero redrew the customer's own daily paperwork, showed where it went wrong, then showed it fixed. No stock image can compete, because it is the customer's own problem on the page. Examples:
 - Garage: the job card and the phone call that says the car is ready.
@@ -62,13 +64,13 @@ Test: hide the logo. Could a stranger say what this business does and roughly wh
 A quick mechanical check is `npx impeccable detect <url or folder>`. It flags real problems but also some false ones, such as "cramped padding" when padding is set with `clamp()`. Judge, do not obey.
 
 ## Type, colour, space
-- **One accent colour**, used for the thing that matters. Check it as text: a bright brand colour often fails contrast on white, so keep a darker sibling for small text and links.
+- **One accent colour by default**, used for the thing that matters. A playful or children's brand may want several. Check it as text: a bright brand colour often fails contrast on white, so keep a darker sibling for small text and links.
 - **Read the brand kit** before picking values. The old site, the logo and the brand kit may each hold a different version of the same colour. Use the kit for the interface and leave the logo as drawn.
-- **Two families at most.** One characterful sans, one mono reserved for data and labels. Mono everywhere is a costume.
+- **Two families at most.** Choose them for this business's voice: a serif, a sans, a slab or a hand-drawn face can each be right. If you use a mono, keep it for data.
 - Tight tracking and line height near 1 on large headings; 1.5 and 45–75 characters per line on body text.
 - `text-wrap: balance` on headings, `pretty` on paragraphs.
 - Tabular figures for anything that counts, so widths do not jump.
-- Warm off-white and near-black read better than pure white and black.
+- Take the palette from the owner's answers and the business's own things, not from this file. Softened whites and blacks are often easier to read than pure ones, but a warm cream page is now a cliche: use it only with a reason.
 - More space above a heading than below it. Vary section rhythm.
 - Real details: a slim themed scrollbar, focus rings you can see, credits small enough not to shout.
 - One theme, finished. Note that some visitors' browsers force dark mode on every site; that is their setting, not a bug.

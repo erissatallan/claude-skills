@@ -1,6 +1,6 @@
 # Motion and illustrated scenes
 
-Motion earns its place by explaining something or making the page feel cared for. If it does neither, cut it. For curves and timing, use Emil Kowalski's skills; this file covers the pieces that made a business site feel alive, and the traps in each.
+Motion earns its place by explaining something or making the page feel cared for. If it does neither, cut it. For curves and timing, use Emil Kowalski's skills; this file is a menu of pieces and the traps in each. Most sites need one or two of them, and some need none. Pick what suits this business; do not add them all.
 
 ## House rules
 - **Reduced motion is a real state, not a fallback.** Every animation needs a still frame that makes sense by itself.
@@ -41,7 +41,7 @@ The "expensive" feel on many agency sites is inertia: the page glides to a stop.
 Typing dots, then messages in order, hold about 15 seconds, replay. Play only on screen. Keep it readable at 350px wide. Copy real wording from the product, or mark it as an example.
 
 ## Illustrated scenes
-Small isometric SVG scenes with simple figures explained the services better than any paragraph. They were hand-coded, light and on-brand.
+Useful when a service is hard to photograph or explain. Where good photos or footage exist, use those instead. On one project, small hand-coded SVG scenes explained the services better than any paragraph. Choose a drawing style that belongs to this business.
 
 How they were built:
 - One plain JavaScript module per scene with `mount(el, opts)` returning `{ destroy, seek }`; no libraries. A thin component loads it on demand.

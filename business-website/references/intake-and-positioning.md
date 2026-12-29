@@ -10,7 +10,14 @@ Be suspicious of `README.md` and `context.md` in an inherited repo. In the sourc
 If the owner links videos or posts, open them in the browser where they are signed in. Reading a caption is not watching the video.
 
 ## Questions worth asking
-Ask in one batch, few enough to answer in five minutes, each with your recommendation. Skip what the files already answer.
+Ask few enough to answer in five minutes, each with your recommendation. Skip what the files already answer. Start with the seven in `SKILL.md`; the list below goes deeper.
+
+**Colours and theme, in more detail.** Owners often cannot name a style, so make it easy:
+- Is there a logo, sign, van, uniform, packaging or menu whose colours should carry over? Ask for a photo; sample the colours from it.
+- Light, dark, or no preference? Recommend from where it will be read: a phone in daylight suits light; film, music and nightlife can suit dark.
+- Offer three moods in plain words that fit this business (for a bakery: "warm and homemade", "bright and modern", "quiet and premium"), and ask which is closest.
+- Anything ruled out: a rival's colour, a colour with the wrong meaning for their customers, a style they are tired of.
+- No answer? Choose from the business's own things, say why, and show the choice in the samples.
 
 1. **Who arrives, and from where?** Referral, search, ad, a link in a proposal? A referred buyer comes half-convinced and checks for reasons to say no. A stranger from search needs the offer in one line.
 2. **What size of customer do you want more of?** This decides which proof to show and which to drop.
@@ -52,7 +59,7 @@ Decide this explicitly, because it is the easiest big mistake.
 
 - A hero about one product tells buyers "this is a [product] company". If the business sells custom work, that shrinks it.
 - A hero listing every product tells buyers "this is all they have", and reads as trying too hard.
-- For a business that builds things: the hero says what it builds and for whom, the next section says how to work with it (custom, ready-made, ongoing support), then products appear as **proof**, compactly, each with its own page.
+- For a business that sells services or custom work: the hero says what it builds and for whom, the next section says how to work with it (custom, ready-made, ongoing support), then products appear as **proof**, compactly, each with its own page.
 - For a business whose product *is* the company, lead with the product.
 
 The source site launched with a one-product hero. Soon after, the owners wanted the business to lead, and they were right. Ask at intake: "If a buyer remembers one sentence, is it about you or about this product?"
