@@ -13,7 +13,7 @@ If the successor does not start, you are told and it is tried again, three times
 
 | Command | What it does |
 |---|---|
-| `/keep-open` | Keeps this old session open after its handover. |
+| `/keep-open` | During a handover: keeps this old session open. At any other time it changes nothing and shows the loaded version. |
 | `/keep-open off` | Lets it close again, after ten quiet minutes. |
 
 ## Install
@@ -24,6 +24,19 @@ claude plugin install auto-handover@auto-handover
 ```
 
 Open sessions pick up a new version with `/reload-plugins`; new sessions have it from the start. For another settings folder, run both commands with `CLAUDE_CONFIG_DIR` set to it.
+
+## Check that it is loaded
+
+Type `/keep-open` in a session that is not handing over. It should reply:
+
+```
+This session is not being handed over, so nothing will close it. (auto-handover 0.4.0)
+```
+
+- **An older number:** run `/reload-plugins`.
+- **No such command:** the mod is not loaded. Run `/reload-plugins`; if that does not help, close the session and reopen it with `claude --resume`, so it runs your current Claude Code version.
+
+During a handover the command keeps the session open and its reply has no version; `/keep-open off` undoes that.
 
 ## Settings
 
